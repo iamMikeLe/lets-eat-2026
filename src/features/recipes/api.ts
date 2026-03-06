@@ -52,7 +52,9 @@ function parseOptionalNumber(value: unknown): number | undefined {
 
 function normalizeRecipe(entry: unknown): Recipe {
   const rawEntry = isObject(entry) ? entry : {}
-  const rawAttributes = isObject(rawEntry.attributes) ? rawEntry.attributes : rawEntry
+  const rawAttributes = isObject(rawEntry.attributes)
+    ? rawEntry.attributes
+    : rawEntry
 
   return {
     id: String(rawEntry.id ?? rawAttributes.id ?? ''),
@@ -64,7 +66,10 @@ function normalizeRecipe(entry: unknown): Recipe {
     tags: parseStringArray(rawAttributes.tags),
     rating: parseOptionalNumber(rawAttributes.rating) ?? 0,
     isFavorite: Boolean(rawAttributes.isFavorite),
-    imageUrl: typeof rawAttributes.imageUrl === 'string' ? rawAttributes.imageUrl : undefined,
+    imageUrl:
+      typeof rawAttributes.imageUrl === 'string'
+        ? rawAttributes.imageUrl
+        : undefined,
     prepTime: parseOptionalNumber(rawAttributes.prepTime),
     cookTime: parseOptionalNumber(rawAttributes.cookTime),
     servings: parseOptionalNumber(rawAttributes.servings),
@@ -126,7 +131,8 @@ export async function getRecipes(
 ): Promise<RecipesListResponse> {
   const query = buildListQuery(params)
   const response = await fetch(`${BASE_URL}?${query}`)
-  const responseJson = await parseJsonResponse<StrapiListResponse<unknown>>(response)
+  const responseJson =
+    await parseJsonResponse<StrapiListResponse<unknown>>(response)
 
   const page = Math.max(1, params.page ?? 1)
   const pageSize = Math.max(1, params.pageSize ?? 6)
@@ -167,7 +173,8 @@ export async function getRecipeTags(): Promise<string[]> {
 
 export async function getRecipeById(id: string): Promise<Recipe> {
   const response = await fetch(`${BASE_URL}/${id}`)
-  const responseJson = await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
+  const responseJson =
+    await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
 
   if (!responseJson.data) {
     throw new Error(`Recipe with id "${id}" was not found`)
@@ -184,7 +191,8 @@ export async function createRecipe(payload: RecipePayload): Promise<Recipe> {
     },
     body: JSON.stringify({ data: toRecipePayload(payload) }),
   })
-  const responseJson = await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
+  const responseJson =
+    await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
 
   if (!responseJson.data) {
     throw new Error('Failed to create recipe')
@@ -204,7 +212,8 @@ export async function updateRecipe(
     },
     body: JSON.stringify({ data: toRecipePayload(payload) }),
   })
-  const responseJson = await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
+  const responseJson =
+    await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
 
   if (!responseJson.data) {
     throw new Error(`Failed to update recipe with id "${id}"`)

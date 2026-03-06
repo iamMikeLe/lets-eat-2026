@@ -39,8 +39,8 @@ export function RecipesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
+    <div className="min-h-screen bg-gradient-to-b from-secondary/40 via-background to-background">
+      <header className="sticky top-0 z-10 border-b border-border/80 bg-background/95 backdrop-blur">
         <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
           <div>
             <p className="text-xs text-muted-foreground">Lets Eat</p>
@@ -69,7 +69,7 @@ export function RecipesPage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 pb-24 sm:px-6 sm:py-8">
-        <section className="rounded-xl border bg-card p-4 text-card-foreground sm:p-5">
+        <section className="rounded-xl border border-primary/20 bg-card p-4 text-card-foreground sm:p-5">
           <h2 className="text-lg font-semibold">
             What appears on each meal card
           </h2>
@@ -82,7 +82,7 @@ export function RecipesPage() {
         <section className="space-y-3">
           <h3 className="text-base font-semibold">Recipes</h3>
 
-          <div className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground">
+          <div className="space-y-3 rounded-xl border border-border/80 bg-card p-4 text-card-foreground">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Input
                 value={search}
@@ -138,11 +138,13 @@ export function RecipesPage() {
               <RecipeList recipes={recipes} />
 
               {pagination && pagination.pageCount > 1 ? (
-                <div className="flex items-center justify-between rounded-xl border bg-card p-3">
+                <div className="flex items-center justify-between rounded-xl border border-border/80 bg-card p-3">
                   <Button
                     type="button"
                     variant="outline"
-                    onClick={() => setPage((currentPage) => Math.max(1, currentPage - 1))}
+                    onClick={() =>
+                      setPage((currentPage) => Math.max(1, currentPage - 1))
+                    }
                     disabled={pagination.page <= 1}
                   >
                     Previous
