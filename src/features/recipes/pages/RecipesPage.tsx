@@ -1,8 +1,43 @@
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { useRecipeTags, useRecipes } from '@/features/recipes/hooks'
 import { RecipeList } from '@/features/recipes/components/RecipeList'
+import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
 
 export function RecipesPage() {
+  const [search, setSearch] = useState('')
+  const [selectedTags, setSelectedTags] = useState<string[]>([])
+  const [page, setPage] = useState(1)
+  const pageSize = 6
+
+  const recipesQuery = useRecipes({
+    search,
+    tags: selectedTags,
+    page,
+    pageSize,
+  })
+  const tagsQuery = useRecipeTags()
+
+  const recipes = recipesQuery.data?.data ?? []
+  const pagination = recipesQuery.data?.meta.pagination
+
+  const toggleTag = (tag: string) => {
+    setPage(1)
+    setSelectedTags((currentTags) =>
+      currentTags.includes(tag)
+        ? currentTags.filter((currentTag) => currentTag !== tag)
+        : [...currentTags, tag],
+    )
+  }
+
+  const clearFilters = () => {
+    setPage(1)
+    setSearch('')
+    setSelectedTags([])
+  }
+
   return (
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-10 border-b bg-background/95 backdrop-blur">
@@ -46,7 +81,93 @@ export function RecipesPage() {
 
         <section className="space-y-3">
           <h3 className="text-base font-semibold">Recipes</h3>
-          <RecipeList />
+
+          <div className="space-y-3 rounded-xl border bg-card p-4 text-card-foreground">
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <Input
+                value={search}
+                onChange={(event) => {
+                  setPage(1)
+                  setSearch(event.target.value)
+                }}
+                placeholder="Search meals by name or description"
+              />
+              <Button type="button" variant="outline" onClick={clearFilters}>
+                Clear
+              </Button>
+            </div>
+
+            <div className="flex flex-wrap gap-2">
+              {tagsQuery.data?.map((tag) => {
+                const isActive = selectedTags.includes(tag)
+
+                return (
+                  <button
+                    key={tag}
+                    type="button"
+                    onClick={() => toggleTag(tag)}
+                    className={
+                      isActive
+                        ? 'inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground'
+                        : 'inline-flex h-8 items-center rounded-md border border-input px-3 text-xs font-medium text-muted-foreground'
+                    }
+                  >
+                    {tag}
+                  </button>
+                )
+              })}
+            </div>
+
+            {pagination ? (
+              <p className="text-xs text-muted-foreground">
+                Showing {recipes.length} of {pagination.total} meals
+              </p>
+            ) : null}
+          </div>
+
+          {recipesQuery.isLoading ? (
+            <p className="text-sm text-muted-foreground">Loading recipes...</p>
+          ) : null}
+
+          {recipesQuery.isError ? (
+            <p className="text-sm text-red-600">Could not load recipes.</p>
+          ) : null}
+
+          {!recipesQuery.isLoading && !recipesQuery.isError ? (
+            <>
+              <RecipeList recipes={recipes} />
+
+              {pagination && pagination.pageCount > 1 ? (
+                <div className="flex items-center justify-between rounded-xl border bg-card p-3">
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() => setPage((currentPage) => Math.max(1, currentPage - 1))}
+                    disabled={pagination.page <= 1}
+                  >
+                    Previous
+                  </Button>
+
+                  <p className="text-sm text-muted-foreground">
+                    Page {pagination.page} of {pagination.pageCount}
+                  </p>
+
+                  <Button
+                    type="button"
+                    variant="outline"
+                    onClick={() =>
+                      setPage((currentPage) =>
+                        Math.min(pagination.pageCount, currentPage + 1),
+                      )
+                    }
+                    disabled={pagination.page >= pagination.pageCount}
+                  >
+                    Next
+                  </Button>
+                </div>
+              ) : null}
+            </>
+          ) : null}
         </section>
       </main>
 

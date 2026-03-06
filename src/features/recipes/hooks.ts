@@ -5,18 +5,27 @@ import {
   deleteRecipe,
   getRecipeById,
   getRecipes,
+  getRecipeTags,
   updateRecipe,
 } from './api'
-import type { RecipePayload } from './types'
+import type { RecipePayload, RecipesQueryParams } from './types'
 
 export const recipesQueryKey = ['recipes'] as const
+export const recipeTagsQueryKey = [...recipesQueryKey, 'tags'] as const
 
 export const recipeQueryKey = (id: string) => [...recipesQueryKey, id] as const
 
-export function useRecipes() {
+export function useRecipes(params: RecipesQueryParams = {}) {
   return useQuery({
-    queryKey: recipesQueryKey,
-    queryFn: getRecipes,
+    queryKey: [...recipesQueryKey, params],
+    queryFn: () => getRecipes(params),
+  })
+}
+
+export function useRecipeTags() {
+  return useQuery({
+    queryKey: recipeTagsQueryKey,
+    queryFn: getRecipeTags,
   })
 }
 
@@ -34,7 +43,10 @@ export function useCreateRecipe() {
   return useMutation({
     mutationFn: (payload: RecipePayload) => createRecipe(payload),
     onSuccess: () => {
-      return queryClient.invalidateQueries({ queryKey: recipesQueryKey })
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: recipesQueryKey }),
+        queryClient.invalidateQueries({ queryKey: recipeTagsQueryKey }),
+      ])
     },
   })
 }
@@ -48,6 +60,7 @@ export function useUpdateRecipe(id: string) {
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: recipesQueryKey }),
         queryClient.invalidateQueries({ queryKey: recipeQueryKey(id) }),
+        queryClient.invalidateQueries({ queryKey: recipeTagsQueryKey }),
       ])
     },
   })
@@ -59,7 +72,10 @@ export function useDeleteRecipe() {
   return useMutation({
     mutationFn: (id: string) => deleteRecipe(id),
     onSuccess: () => {
-      return queryClient.invalidateQueries({ queryKey: recipesQueryKey })
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: recipesQueryKey }),
+        queryClient.invalidateQueries({ queryKey: recipeTagsQueryKey }),
+      ])
     },
   })
 }

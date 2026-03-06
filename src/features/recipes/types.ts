@@ -26,3 +26,24 @@ export type RecipePayload = {
   ingredients?: string[]
   instructions?: string[]
 }
+
+export type RecipesQueryParams = {
+  search?: string
+  tags?: string[]
+  page?: number
+  pageSize?: number
+}
+
+export type RecipesPaginationMeta = {
+  page: number
+  pageSize: number
+  pageCount: number
+  total: number
+}
+
+export type RecipesListResponse = {
+  data: Recipe[]
+  meta: {
+    pagination: RecipesPaginationMeta
+  }
+}

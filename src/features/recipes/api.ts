@@ -1,141 +1,224 @@
-import type { Recipe, RecipePayload } from './types'
+import type {
+  Recipe,
+  RecipePayload,
+  RecipesListResponse,
+  RecipesQueryParams,
+} from './types'
 
-let recipeStore: Recipe[] = [
-  {
-    id: '1',
-    name: 'Spaghetti Aglio e Olio',
-    description: 'Pasta with garlic, olive oil, parsley, and chili flakes.',
-    tags: ['Italian', 'Quick', 'Vegetarian'],
-    rating: 4.6,
-    isFavorite: true,
-    imageUrl:
-      'https://images.unsplash.com/photo-1621996346565-e3dbc646d9a9?auto=format&fit=crop&w=1200&q=80',
-    prepTime: 10,
-    cookTime: 15,
-    servings: 2,
-    ingredients: [
-      'Spaghetti',
-      'Garlic',
-      'Olive oil',
-      'Parsley',
-      'Chili flakes',
-    ],
-    instructions: ['Boil pasta', 'Saute garlic in olive oil', 'Toss and serve'],
-  },
-  {
-    id: '2',
-    name: 'Classic Omelette',
-    description: 'Fluffy eggs folded with herbs and cheese.',
-    tags: ['Breakfast', 'High Protein'],
-    rating: 4.2,
-    isFavorite: false,
-    imageUrl:
-      'https://images.unsplash.com/photo-1510693206972-df098062cb71?auto=format&fit=crop&w=1200&q=80',
-    prepTime: 5,
-    cookTime: 8,
-    servings: 1,
-    ingredients: ['Eggs', 'Butter', 'Parsley', 'Cheddar'],
-    instructions: ['Whisk eggs', 'Cook gently', 'Fold and plate'],
-  },
-  {
-    id: '3',
-    name: 'Mediterranean Chicken Bowl',
+const BASE_URL = 'https://api.mike-le.info/api/meals'
+
+type StrapiPagination = {
+  page: number
+  pageSize: number
+  pageCount: number
+  total: number
+}
+
+type StrapiListResponse<T> = {
+  data: T[]
+  meta?: {
+    pagination?: StrapiPagination
+  }
+}
+
+type StrapiSingleResponse<T> = {
+  data: T | null
+}
+
+function isObject(value: unknown): value is Record<string, unknown> {
+  return typeof value === 'object' && value !== null
+}
+
+function parseStringArray(value: unknown): string[] {
+  if (Array.isArray(value)) {
+    return value.filter((item): item is string => typeof item === 'string')
+  }
+
+  return []
+}
+
+function parseOptionalNumber(value: unknown): number | undefined {
+  if (typeof value === 'number') {
+    return value
+  }
+
+  if (typeof value === 'string' && value.trim().length > 0) {
+    const parsedValue = Number(value)
+    return Number.isFinite(parsedValue) ? parsedValue : undefined
+  }
+
+  return undefined
+}
+
+function normalizeRecipe(entry: unknown): Recipe {
+  const rawEntry = isObject(entry) ? entry : {}
+  const rawAttributes = isObject(rawEntry.attributes) ? rawEntry.attributes : rawEntry
+
+  return {
+    id: String(rawEntry.id ?? rawAttributes.id ?? ''),
+    name: typeof rawAttributes.name === 'string' ? rawAttributes.name : '',
     description:
-      'Chicken, couscous, cucumber, tomato, feta, and lemon dressing.',
-    tags: ['Balanced', 'Meal Prep'],
-    rating: 4.8,
-    isFavorite: true,
-    imageUrl:
-      'https://images.unsplash.com/photo-1543352634-a1c51d9f1fa7?auto=format&fit=crop&w=1200&q=80',
-    prepTime: 20,
-    cookTime: 20,
-    servings: 3,
-    ingredients: ['Chicken breast', 'Couscous', 'Cucumber', 'Tomato', 'Feta'],
-    instructions: [
-      'Season and cook chicken',
-      'Prepare couscous',
-      'Assemble bowl',
-    ],
-  },
-]
-
-async function delay(ms = 200) {
-  await new Promise((resolve) => setTimeout(resolve, ms))
+      typeof rawAttributes.description === 'string'
+        ? rawAttributes.description
+        : undefined,
+    tags: parseStringArray(rawAttributes.tags),
+    rating: parseOptionalNumber(rawAttributes.rating) ?? 0,
+    isFavorite: Boolean(rawAttributes.isFavorite),
+    imageUrl: typeof rawAttributes.imageUrl === 'string' ? rawAttributes.imageUrl : undefined,
+    prepTime: parseOptionalNumber(rawAttributes.prepTime),
+    cookTime: parseOptionalNumber(rawAttributes.cookTime),
+    servings: parseOptionalNumber(rawAttributes.servings),
+    ingredients: parseStringArray(rawAttributes.ingredients),
+    instructions: parseStringArray(rawAttributes.instructions),
+  }
 }
 
-function toNotFoundError(id: string): Error {
-  return new Error(`Recipe with id "${id}" was not found`)
+function toRecipePayload(payload: RecipePayload): RecipePayload {
+  return {
+    ...payload,
+    tags: payload.tags ?? [],
+    ingredients: payload.ingredients ?? [],
+    instructions: payload.instructions ?? [],
+    rating: payload.rating ?? 0,
+    isFavorite: payload.isFavorite ?? false,
+  }
 }
 
-export async function getRecipes(): Promise<Recipe[]> {
-  await delay()
-  return [...recipeStore]
+async function parseJsonResponse<T>(response: Response): Promise<T> {
+  const responseJson = (await response.json()) as T
+
+  if (!response.ok) {
+    const errorMessage =
+      isObject(responseJson) && typeof responseJson.error === 'object'
+        ? JSON.stringify(responseJson.error)
+        : `Request failed with status ${response.status}`
+
+    throw new Error(errorMessage)
+  }
+
+  return responseJson
+}
+
+function buildListQuery(params: RecipesQueryParams): string {
+  const searchParams = new URLSearchParams()
+  const page = Math.max(1, params.page ?? 1)
+  const pageSize = Math.max(1, params.pageSize ?? 6)
+
+  searchParams.set('pagination[page]', String(page))
+  searchParams.set('pagination[pageSize]', String(pageSize))
+  searchParams.set('sort[0]', 'updatedAt:desc')
+
+  const search = params.search?.trim()
+  if (search) {
+    searchParams.set('filters[$or][0][name][$containsi]', search)
+    searchParams.set('filters[$or][1][description][$containsi]', search)
+  }
+
+  params.tags?.forEach((tag, index) => {
+    searchParams.set(`filters[$and][${index}][tags][$containsi]`, tag)
+  })
+
+  return searchParams.toString()
+}
+
+export async function getRecipes(
+  params: RecipesQueryParams = {},
+): Promise<RecipesListResponse> {
+  const query = buildListQuery(params)
+  const response = await fetch(`${BASE_URL}?${query}`)
+  const responseJson = await parseJsonResponse<StrapiListResponse<unknown>>(response)
+
+  const page = Math.max(1, params.page ?? 1)
+  const pageSize = Math.max(1, params.pageSize ?? 6)
+
+  const fallbackPagination: StrapiPagination = {
+    page,
+    pageSize,
+    pageCount: 1,
+    total: responseJson.data.length,
+  }
+
+  return {
+    data: responseJson.data.map(normalizeRecipe),
+    meta: {
+      pagination: responseJson.meta?.pagination ?? fallbackPagination,
+    },
+  }
+}
+
+export async function getRecipeTags(): Promise<string[]> {
+  const pageSize = 100
+  let page = 1
+  let pageCount = 1
+  const tagsSet = new Set<string>()
+
+  while (page <= pageCount) {
+    const response = await getRecipes({ page, pageSize })
+    response.data.forEach((recipe) => {
+      recipe.tags.forEach((tag) => tagsSet.add(tag))
+    })
+
+    pageCount = response.meta.pagination.pageCount
+    page += 1
+  }
+
+  return [...tagsSet].sort((a, b) => a.localeCompare(b))
 }
 
 export async function getRecipeById(id: string): Promise<Recipe> {
-  await delay()
-  const recipe = recipeStore.find((currentRecipe) => currentRecipe.id === id)
+  const response = await fetch(`${BASE_URL}/${id}`)
+  const responseJson = await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
 
-  if (!recipe) {
-    throw toNotFoundError(id)
+  if (!responseJson.data) {
+    throw new Error(`Recipe with id "${id}" was not found`)
   }
 
-  return recipe
+  return normalizeRecipe(responseJson.data)
 }
 
 export async function createRecipe(payload: RecipePayload): Promise<Recipe> {
-  await delay()
+  const response = await fetch(BASE_URL, {
+    method: 'POST',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ data: toRecipePayload(payload) }),
+  })
+  const responseJson = await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
 
-  const nextRecipe: Recipe = {
-    id: crypto.randomUUID(),
-    description: '',
-    tags: [],
-    rating: 0,
-    isFavorite: false,
-    imageUrl: '',
-    ingredients: [],
-    instructions: [],
-    ...payload,
+  if (!responseJson.data) {
+    throw new Error('Failed to create recipe')
   }
 
-  recipeStore = [nextRecipe, ...recipeStore]
-  return nextRecipe
+  return normalizeRecipe(responseJson.data)
 }
 
 export async function updateRecipe(
   id: string,
   payload: RecipePayload,
 ): Promise<Recipe> {
-  await delay()
-  const recipeIndex = recipeStore.findIndex(
-    (currentRecipe) => currentRecipe.id === id,
-  )
+  const response = await fetch(`${BASE_URL}/${id}`, {
+    method: 'PUT',
+    headers: {
+      'Content-Type': 'application/json',
+    },
+    body: JSON.stringify({ data: toRecipePayload(payload) }),
+  })
+  const responseJson = await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
 
-  if (recipeIndex < 0) {
-    throw toNotFoundError(id)
+  if (!responseJson.data) {
+    throw new Error(`Failed to update recipe with id "${id}"`)
   }
 
-  const updatedRecipe: Recipe = {
-    ...recipeStore[recipeIndex],
-    ...payload,
-  }
-
-  recipeStore = [
-    ...recipeStore.slice(0, recipeIndex),
-    updatedRecipe,
-    ...recipeStore.slice(recipeIndex + 1),
-  ]
-
-  return updatedRecipe
+  return normalizeRecipe(responseJson.data)
 }
 
 export async function deleteRecipe(id: string): Promise<void> {
-  await delay()
-  const exists = recipeStore.some((currentRecipe) => currentRecipe.id === id)
+  const response = await fetch(`${BASE_URL}/${id}`, {
+    method: 'DELETE',
+  })
 
-  if (!exists) {
-    throw toNotFoundError(id)
+  if (!response.ok) {
+    throw new Error(`Failed to delete recipe with id "${id}"`)
   }
-
-  recipeStore = recipeStore.filter((currentRecipe) => currentRecipe.id !== id)
 }

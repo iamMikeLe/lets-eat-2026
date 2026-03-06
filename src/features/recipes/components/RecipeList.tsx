@@ -1,4 +1,3 @@
-import { useRecipes } from '@/features/recipes/hooks'
 import {
   Card,
   CardContent,
@@ -6,6 +5,8 @@ import {
   CardTitle,
 } from '@/shared/components/ui/card'
 import { Link } from 'react-router-dom'
+
+import type { Recipe } from '@/features/recipes/types'
 
 function formatMinutes(minutes?: number): string {
   if (!minutes) {
@@ -23,18 +24,12 @@ function formatRating(rating?: number): string {
   return `${rating.toFixed(1)} ★`
 }
 
-export function RecipeList() {
-  const { data: recipes, isLoading, isError } = useRecipes()
+type RecipeListProps = {
+  recipes: Recipe[]
+}
 
-  if (isLoading) {
-    return <p className="text-sm text-muted-foreground">Loading recipes...</p>
-  }
-
-  if (isError) {
-    return <p className="text-sm text-red-600">Could not load recipes.</p>
-  }
-
-  if (!recipes?.length) {
+export function RecipeList({ recipes }: RecipeListProps) {
+  if (!recipes.length) {
     return (
       <Card>
         <CardContent className="py-8 text-center text-sm text-muted-foreground">
@@ -46,7 +41,7 @@ export function RecipeList() {
 
   return (
     <div className="grid gap-4 sm:grid-cols-2">
-      {recipes?.map((recipe) => (
+      {recipes.map((recipe) => (
         <Card key={recipe.id} className="overflow-hidden">
           <div className="aspect-[16/9] w-full bg-muted">
             {recipe.imageUrl ? (
