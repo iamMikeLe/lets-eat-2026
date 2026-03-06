@@ -2,7 +2,12 @@ import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { useDeleteRecipe, useRecipe } from '@/features/recipes/hooks'
 import { Button } from '@/shared/components/ui/button'
-import { Card, CardContent, CardHeader, CardTitle } from '@/shared/components/ui/card'
+import {
+  Card,
+  CardContent,
+  CardHeader,
+  CardTitle,
+} from '@/shared/components/ui/card'
 
 export function RecipeDetailPage() {
   const { recipeId } = useParams()
@@ -21,11 +26,19 @@ export function RecipeDetailPage() {
   }
 
   if (!recipeId) {
-    return <p className="mx-auto mt-10 max-w-3xl px-6 text-sm text-red-600">Missing recipe id.</p>
+    return (
+      <p className="mx-auto mt-10 max-w-3xl px-6 text-sm text-red-600">
+        Missing recipe id.
+      </p>
+    )
   }
 
   if (recipeQuery.isLoading) {
-    return <p className="mx-auto mt-10 max-w-3xl px-6 text-sm text-muted-foreground">Loading...</p>
+    return (
+      <p className="mx-auto mt-10 max-w-3xl px-6 text-sm text-muted-foreground">
+        Loading...
+      </p>
+    )
   }
 
   if (recipeQuery.isError) {
@@ -42,7 +55,11 @@ export function RecipeDetailPage() {
   const recipe = recipeQuery.data
 
   if (!recipe) {
-    return <p className="mx-auto mt-10 max-w-3xl px-6 text-sm text-red-600">Recipe not found.</p>
+    return (
+      <p className="mx-auto mt-10 max-w-3xl px-6 text-sm text-red-600">
+        Recipe not found.
+      </p>
+    )
   }
 
   return (
@@ -52,18 +69,57 @@ export function RecipeDetailPage() {
       </header>
 
       <Card>
+        {recipe.imageUrl ? (
+          <div className="aspect-[16/9] w-full bg-muted">
+            <img
+              src={recipe.imageUrl}
+              alt={recipe.name}
+              className="h-full w-full object-cover"
+            />
+          </div>
+        ) : null}
         <CardHeader>
-          <CardTitle>{recipe.title}</CardTitle>
+          <CardTitle>{recipe.name}</CardTitle>
         </CardHeader>
         <CardContent className="space-y-4">
           <p className="text-sm text-muted-foreground">{recipe.description}</p>
+          <div className="flex flex-wrap gap-2 text-xs text-muted-foreground">
+            <span className="rounded-md bg-muted px-2 py-1">
+              Rating {recipe.rating.toFixed(1)}
+            </span>
+            <span className="rounded-md bg-muted px-2 py-1">
+              Prep {recipe.prepTime ?? '—'} min
+            </span>
+            <span className="rounded-md bg-muted px-2 py-1">
+              Cook {recipe.cookTime ?? '—'} min
+            </span>
+            <span className="rounded-md bg-muted px-2 py-1">
+              Servings {recipe.servings ?? '—'}
+            </span>
+          </div>
+          <div className="flex flex-wrap gap-2">
+            {recipe.tags.map((tag) => (
+              <span
+                key={tag}
+                className="rounded-md border border-input px-2 py-1 text-xs text-muted-foreground"
+              >
+                {tag}
+              </span>
+            ))}
+          </div>
 
           <div className="flex gap-2">
-            <Button onClick={() => navigate(`/recipes/${recipe.id}/edit`)}>Edit</Button>
+            <Button onClick={() => navigate(`/recipes/${recipe.id}/edit`)}>
+              Edit
+            </Button>
             <Button variant="outline" onClick={() => navigate('/recipes')}>
               Back
             </Button>
-            <Button variant="outline" onClick={onDelete} disabled={deleteRecipeMutation.isPending}>
+            <Button
+              variant="outline"
+              onClick={onDelete}
+              disabled={deleteRecipeMutation.isPending}
+            >
               Delete
             </Button>
           </div>
