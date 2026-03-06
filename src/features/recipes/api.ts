@@ -6,6 +6,8 @@ import type {
 } from './types'
 
 const BASE_URL = 'https://api.mike-le.info/api/meals'
+const API_ORIGIN = 'https://api.mike-le.info'
+const UPLOAD_URL = `${API_ORIGIN}/api/upload/`
 
 type StrapiPagination = {
   page: number
@@ -24,6 +26,12 @@ type StrapiListResponse<T> = {
 type StrapiSingleResponse<T> = {
   data: T | null
 }
+
+type StrapiUploadFile = {
+  id: number
+}
+
+type UploadProgressCallback = (progressPercent: number) => void
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -50,6 +58,22 @@ function parseOptionalNumber(value: unknown): number | undefined {
   return undefined
 }
 
+function resolveImageUrl(value: unknown): string | undefined {
+  if (typeof value !== 'string' || value.trim().length === 0) {
+    return undefined
+  }
+
+  if (value.startsWith('http://') || value.startsWith('https://')) {
+    return value
+  }
+
+  if (value.startsWith('/')) {
+    return `${API_ORIGIN}${value}`
+  }
+
+  return value
+}
+
 function normalizeRecipe(entry: unknown): Recipe {
   const rawEntry = isObject(entry) ? entry : {}
   const rawAttributes = isObject(rawEntry.attributes)
@@ -66,10 +90,7 @@ function normalizeRecipe(entry: unknown): Recipe {
     tags: parseStringArray(rawAttributes.tags),
     rating: parseOptionalNumber(rawAttributes.rating) ?? 0,
     isFavorite: Boolean(rawAttributes.isFavorite),
-    imageUrl:
-      typeof rawAttributes.imageUrl === 'string'
-        ? rawAttributes.imageUrl
-        : undefined,
+    imageUrl: resolveImageUrl(rawAttributes.imageUrl),
     prepTime: parseOptionalNumber(rawAttributes.prepTime),
     cookTime: parseOptionalNumber(rawAttributes.cookTime),
     servings: parseOptionalNumber(rawAttributes.servings),
@@ -126,6 +147,53 @@ function buildListQuery(params: RecipesQueryParams): string {
   return searchParams.toString()
 }
 
+export async function uploadMealImage(
+  file: File,
+  onProgress?: UploadProgressCallback,
+): Promise<string> {
+  const formData = new FormData()
+  formData.append('files', file)
+
+  const responseJson = await new Promise<StrapiUploadFile[]>((resolve, reject) => {
+    const xhr = new XMLHttpRequest()
+    xhr.open('POST', UPLOAD_URL)
+
+    xhr.upload.onprogress = (event) => {
+      if (!event.lengthComputable || !onProgress) {
+        return
+      }
+
+      const progressPercent = Math.round((event.loaded / event.total) * 100)
+      onProgress(progressPercent)
+    }
+
+    xhr.onload = () => {
+      if (xhr.status < 200 || xhr.status >= 300) {
+        reject(new Error(`Image upload failed with status ${xhr.status}`))
+        return
+      }
+
+      try {
+        const parsedResponse = JSON.parse(xhr.responseText) as StrapiUploadFile[]
+        resolve(parsedResponse)
+      } catch {
+        reject(new Error('Invalid upload response payload'))
+      }
+    }
+
+    xhr.onerror = () => reject(new Error('Network error while uploading image'))
+    xhr.send(formData)
+  })
+
+  const uploadedFile = responseJson[0]
+
+  if (!uploadedFile?.id) {
+    throw new Error('Failed to upload meal image')
+  }
+
+  return `${API_ORIGIN}/api/upload/files/${uploadedFile.id}`
+}
+
 export async function getRecipes(
   params: RecipesQueryParams = {},
 ): Promise<RecipesListResponse> {
@@ -173,14 +241,36 @@ export async function getRecipeTags(): Promise<string[]> {
 
 export async function getRecipeById(id: string): Promise<Recipe> {
   const response = await fetch(`${BASE_URL}/${id}`)
-  const responseJson =
-    await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
 
-  if (!responseJson.data) {
+  if (response.ok) {
+    const responseJson =
+      await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
+
+    if (!responseJson.data) {
+      throw new Error(`Recipe with id "${id}" was not found`)
+    }
+
+    return normalizeRecipe(responseJson.data)
+  }
+
+  if (response.status !== 403 && response.status !== 404) {
+    await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
+  }
+
+  const fallbackQuery = new URLSearchParams()
+  fallbackQuery.set('filters[id][$eq]', id)
+  fallbackQuery.set('pagination[page]', '1')
+  fallbackQuery.set('pagination[pageSize]', '1')
+  const fallbackResponse = await fetch(`${BASE_URL}?${fallbackQuery.toString()}`)
+  const fallbackJson =
+    await parseJsonResponse<StrapiListResponse<unknown>>(fallbackResponse)
+  const fallbackMeal = fallbackJson.data[0]
+
+  if (!fallbackMeal) {
     throw new Error(`Recipe with id "${id}" was not found`)
   }
 
-  return normalizeRecipe(responseJson.data)
+  return normalizeRecipe(fallbackMeal)
 }
 
 export async function createRecipe(payload: RecipePayload): Promise<Recipe> {

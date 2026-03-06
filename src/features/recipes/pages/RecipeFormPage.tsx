@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect } from 'react'
+import type { ChangeEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 
+import { uploadMealImage } from '@/features/recipes/api'
 import {
   useCreateRecipe,
   useRecipe,
@@ -19,10 +21,11 @@ const recipeSchema = z.object({
   prepTime: z.string().optional(),
   cookTime: z.string().optional(),
   servings: z.string().optional(),
-  imageUrl: z.string().url('Enter a valid URL').or(z.literal('')).optional(),
 })
 
 type RecipeFormData = z.infer<typeof recipeSchema>
+
+const MAX_IMAGE_FILE_SIZE_BYTES = 5 * 1024 * 1024
 
 export function RecipeFormPage() {
   const { recipeId } = useParams()
@@ -32,6 +35,11 @@ export function RecipeFormPage() {
   const recipeQuery = useRecipe(recipeId ?? '')
   const createRecipeMutation = useCreateRecipe()
   const updateRecipeMutation = useUpdateRecipe(recipeId ?? '')
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null)
+  const [localImagePreviewUrl, setLocalImagePreviewUrl] = useState<string>('')
+  const [imageUploadError, setImageUploadError] = useState<string | null>(null)
+  const [isUploadingImage, setIsUploadingImage] = useState(false)
+  const [uploadProgressPercent, setUploadProgressPercent] = useState(0)
 
   const form = useForm<RecipeFormData>({
     resolver: zodResolver(recipeSchema),
@@ -42,9 +50,16 @@ export function RecipeFormPage() {
       prepTime: '',
       cookTime: '',
       servings: '',
-      imageUrl: '',
     },
   })
+
+  useEffect(() => {
+    return () => {
+      if (localImagePreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(localImagePreviewUrl)
+      }
+    }
+  }, [localImagePreviewUrl])
 
   useEffect(() => {
     if (isEditMode && recipeQuery.data) {
@@ -61,10 +76,37 @@ export function RecipeFormPage() {
         servings: recipeQuery.data.servings
           ? String(recipeQuery.data.servings)
           : '',
-        imageUrl: recipeQuery.data.imageUrl ?? '',
       })
     }
   }, [form, isEditMode, recipeQuery.data])
+
+  const imagePreviewUrl = localImagePreviewUrl || recipeQuery.data?.imageUrl || ''
+
+  const onImageFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null
+
+    if (!file) {
+      return
+    }
+
+    if (!file.type.startsWith('image/')) {
+      setImageUploadError('Please choose an image file (jpg, png, webp, etc).')
+      return
+    }
+
+    if (file.size > MAX_IMAGE_FILE_SIZE_BYTES) {
+      setImageUploadError('Image is too large. Max allowed size is 5MB.')
+      return
+    }
+
+    if (localImagePreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(localImagePreviewUrl)
+    }
+
+    setSelectedImageFile(file)
+    setImageUploadError(null)
+    setLocalImagePreviewUrl(URL.createObjectURL(file))
+  }
 
   const onSubmit = async (values: RecipeFormData) => {
     const parseOptionalNumber = (value?: string) => {
@@ -74,6 +116,27 @@ export function RecipeFormPage() {
 
       const nextValue = Number(value)
       return Number.isFinite(nextValue) ? nextValue : undefined
+    }
+
+    let nextImageUrl = recipeQuery.data?.imageUrl
+
+    if (selectedImageFile) {
+      setIsUploadingImage(true)
+      setUploadProgressPercent(0)
+      setImageUploadError(null)
+
+      try {
+        nextImageUrl = await uploadMealImage(selectedImageFile, (progressPercent) => {
+          setUploadProgressPercent(progressPercent)
+        })
+      } catch {
+        setImageUploadError('Image upload failed. Please try again.')
+        setIsUploadingImage(false)
+        return
+      }
+
+      setIsUploadingImage(false)
+      setUploadProgressPercent(100)
     }
 
     const payload = {
@@ -88,7 +151,7 @@ export function RecipeFormPage() {
       prepTime: parseOptionalNumber(values.prepTime),
       cookTime: parseOptionalNumber(values.cookTime),
       servings: parseOptionalNumber(values.servings),
-      imageUrl: values.imageUrl,
+      imageUrl: nextImageUrl,
     }
 
     if (isEditMode && recipeId) {
@@ -185,11 +248,35 @@ export function RecipeFormPage() {
           </div>
 
           <div className="space-y-1">
-            <Input placeholder="Image URL" {...form.register('imageUrl')} />
-            {form.formState.errors.imageUrl ? (
-              <p className="text-xs text-red-600">
-                {form.formState.errors.imageUrl.message}
+            <Input type="file" accept="image/*" onChange={onImageFileChange} />
+            {imageUploadError ? (
+              <p className="text-xs text-red-600">{imageUploadError}</p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Upload a meal photo. The uploaded image URL is saved in this meal.
               </p>
+            )}
+            {isUploadingImage ? (
+              <div className="space-y-1">
+                <div className="h-2 w-full overflow-hidden rounded bg-muted">
+                  <div
+                    className="h-full bg-primary transition-all"
+                    style={{ width: `${uploadProgressPercent}%` }}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Uploading image... {uploadProgressPercent}%
+                </p>
+              </div>
+            ) : null}
+            {imagePreviewUrl ? (
+              <div className="mt-2 aspect-[16/9] w-full overflow-hidden rounded-md border bg-muted">
+                <img
+                  src={imagePreviewUrl}
+                  alt="Meal preview"
+                  className="h-full w-full object-cover"
+                />
+              </div>
             ) : null}
           </div>
 
@@ -197,10 +284,16 @@ export function RecipeFormPage() {
             <Button
               type="submit"
               disabled={
-                createRecipeMutation.isPending || updateRecipeMutation.isPending
+                createRecipeMutation.isPending
+                || updateRecipeMutation.isPending
+                || isUploadingImage
               }
             >
-              {isEditMode ? 'Save changes' : 'Create recipe'}
+              {isUploadingImage
+                ? 'Uploading image...'
+                : isEditMode
+                  ? 'Save changes'
+                  : 'Create recipe'}
             </Button>
             <Button
               type="button"
