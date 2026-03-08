@@ -154,36 +154,41 @@ export async function uploadMealImage(
   const formData = new FormData()
   formData.append('files', file)
 
-  const responseJson = await new Promise<StrapiUploadFile[]>((resolve, reject) => {
-    const xhr = new XMLHttpRequest()
-    xhr.open('POST', UPLOAD_URL)
+  const responseJson = await new Promise<StrapiUploadFile[]>(
+    (resolve, reject) => {
+      const xhr = new XMLHttpRequest()
+      xhr.open('POST', UPLOAD_URL)
 
-    xhr.upload.onprogress = (event) => {
-      if (!event.lengthComputable || !onProgress) {
-        return
+      xhr.upload.onprogress = (event) => {
+        if (!event.lengthComputable || !onProgress) {
+          return
+        }
+
+        const progressPercent = Math.round((event.loaded / event.total) * 100)
+        onProgress(progressPercent)
       }
 
-      const progressPercent = Math.round((event.loaded / event.total) * 100)
-      onProgress(progressPercent)
-    }
+      xhr.onload = () => {
+        if (xhr.status < 200 || xhr.status >= 300) {
+          reject(new Error(`Image upload failed with status ${xhr.status}`))
+          return
+        }
 
-    xhr.onload = () => {
-      if (xhr.status < 200 || xhr.status >= 300) {
-        reject(new Error(`Image upload failed with status ${xhr.status}`))
-        return
+        try {
+          const parsedResponse = JSON.parse(
+            xhr.responseText,
+          ) as StrapiUploadFile[]
+          resolve(parsedResponse)
+        } catch {
+          reject(new Error('Invalid upload response payload'))
+        }
       }
 
-      try {
-        const parsedResponse = JSON.parse(xhr.responseText) as StrapiUploadFile[]
-        resolve(parsedResponse)
-      } catch {
-        reject(new Error('Invalid upload response payload'))
-      }
-    }
-
-    xhr.onerror = () => reject(new Error('Network error while uploading image'))
-    xhr.send(formData)
-  })
+      xhr.onerror = () =>
+        reject(new Error('Network error while uploading image'))
+      xhr.send(formData)
+    },
+  )
 
   const uploadedFile = responseJson[0]
 
@@ -261,7 +266,9 @@ export async function getRecipeById(id: string): Promise<Recipe> {
   fallbackQuery.set('filters[id][$eq]', id)
   fallbackQuery.set('pagination[page]', '1')
   fallbackQuery.set('pagination[pageSize]', '1')
-  const fallbackResponse = await fetch(`${BASE_URL}?${fallbackQuery.toString()}`)
+  const fallbackResponse = await fetch(
+    `${BASE_URL}?${fallbackQuery.toString()}`,
+  )
   const fallbackJson =
     await parseJsonResponse<StrapiListResponse<unknown>>(fallbackResponse)
   const fallbackMeal = fallbackJson.data[0]

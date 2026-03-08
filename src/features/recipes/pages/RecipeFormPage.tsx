@@ -80,7 +80,8 @@ export function RecipeFormPage() {
     }
   }, [form, isEditMode, recipeQuery.data])
 
-  const imagePreviewUrl = localImagePreviewUrl || recipeQuery.data?.imageUrl || ''
+  const imagePreviewUrl =
+    localImagePreviewUrl || recipeQuery.data?.imageUrl || ''
 
   const onImageFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null
@@ -126,9 +127,12 @@ export function RecipeFormPage() {
       setImageUploadError(null)
 
       try {
-        nextImageUrl = await uploadMealImage(selectedImageFile, (progressPercent) => {
-          setUploadProgressPercent(progressPercent)
-        })
+        nextImageUrl = await uploadMealImage(
+          selectedImageFile,
+          (progressPercent) => {
+            setUploadProgressPercent(progressPercent)
+          },
+        )
       } catch {
         setImageUploadError('Image upload failed. Please try again.')
         setIsUploadingImage(false)
@@ -253,7 +257,8 @@ export function RecipeFormPage() {
               <p className="text-xs text-red-600">{imageUploadError}</p>
             ) : (
               <p className="text-xs text-muted-foreground">
-                Upload a meal photo. The uploaded image URL is saved in this meal.
+                Upload a meal photo. The uploaded image URL is saved in this
+                meal.
               </p>
             )}
             {isUploadingImage ? (
@@ -284,9 +289,9 @@ export function RecipeFormPage() {
             <Button
               type="submit"
               disabled={
-                createRecipeMutation.isPending
-                || updateRecipeMutation.isPending
-                || isUploadingImage
+                createRecipeMutation.isPending ||
+                updateRecipeMutation.isPending ||
+                isUploadingImage
               }
             >
               {isUploadingImage
