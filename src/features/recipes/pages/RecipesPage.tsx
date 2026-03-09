@@ -68,7 +68,7 @@ export function RecipesPage() {
                 to="/auth"
                 className="inline-flex h-9 items-center justify-center rounded-md border border-input px-4 text-sm font-medium"
               >
-                  Login
+                Login
               </Link>
             )}
           </div>
@@ -97,7 +97,8 @@ export function RecipesPage() {
           </p>
           {!isAuthenticated ? (
             <p className="mt-2 text-sm text-muted-foreground">
-              You are in browse mode. Login to create, edit, delete, and upload images.
+              You are in browse mode. Login to create, edit, delete, and upload
+              images.
             </p>
           ) : null}
         </section>

@@ -47,7 +47,9 @@ export function AuthPage() {
       <section className="rounded-lg border bg-card p-4 text-card-foreground">
         {isAuthenticated ? (
           <div className="space-y-3">
-            <p className="text-sm text-muted-foreground">You are authenticated.</p>
+            <p className="text-sm text-muted-foreground">
+              You are authenticated.
+            </p>
             <div className="flex gap-2">
               <Button type="button" onClick={() => navigate('/recipes')}>
                 Back to recipes
