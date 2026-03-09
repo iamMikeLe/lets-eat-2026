@@ -544,6 +544,43 @@ export async function updateRecipe(
   return normalizeRecipe(responseJson.data)
 }
 
+export async function toggleRecipeFavorite(
+  id: string,
+  isFavorite: boolean,
+): Promise<Recipe> {
+  const requestBody = JSON.stringify({ data: { isFavorite } })
+  let targetIdentifier = id
+  let response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
+    method: 'PUT',
+    headers: buildAuthHeaders(),
+    body: requestBody,
+  })
+
+  if (response.status === 404) {
+    const resolvedIdentifier = await resolveMutationIdentifier(id)
+
+    if (resolvedIdentifier !== id) {
+      targetIdentifier = resolvedIdentifier
+      response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
+        method: 'PUT',
+        headers: buildAuthHeaders(),
+        body: requestBody,
+      })
+    }
+  }
+
+  const responseJson =
+    await parseProtectedJsonResponse<StrapiSingleResponse<unknown>>(response)
+
+  if (!responseJson.data) {
+    throw new Error(
+      `Failed to update favorite state for recipe "${targetIdentifier}"`,
+    )
+  }
+
+  return normalizeRecipe(responseJson.data)
+}
+
 export async function deleteRecipe(id: string): Promise<void> {
   let targetIdentifier = id
   let response = await fetch(`${BASE_URL}/${targetIdentifier}`, {

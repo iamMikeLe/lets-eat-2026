@@ -2,8 +2,13 @@ import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/useAuth'
-import { useRecipeTags, useRecipes } from '@/features/recipes/hooks'
+import {
+  useRecipeTags,
+  useRecipes,
+  useToggleRecipeFavorite,
+} from '@/features/recipes/hooks'
 import { RecipeList } from '@/features/recipes/components/RecipeList'
+import type { Recipe } from '@/features/recipes/types'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
@@ -20,6 +25,7 @@ export function RecipesPage() {
     page,
     pageSize,
   })
+  const toggleFavoriteMutation = useToggleRecipeFavorite()
   const tagsQuery = useRecipeTags()
 
   const recipes = recipesQuery.data?.data ?? []
@@ -38,6 +44,13 @@ export function RecipesPage() {
     setPage(1)
     setSearch('')
     setSelectedTags([])
+  }
+
+  const onToggleFavorite = async (recipe: Recipe) => {
+    await toggleFavoriteMutation.mutateAsync({
+      id: recipe.id,
+      isFavorite: !recipe.isFavorite,
+    })
   }
 
   return (
@@ -159,7 +172,17 @@ export function RecipesPage() {
 
           {!recipesQuery.isLoading && !recipesQuery.isError ? (
             <>
-              <RecipeList recipes={recipes} canManage={isAuthenticated} />
+              <RecipeList
+                recipes={recipes}
+                canManage={isAuthenticated}
+                onToggleFavorite={onToggleFavorite}
+                favoriteLoadingById={
+                  toggleFavoriteMutation.isPending &&
+                  toggleFavoriteMutation.variables
+                    ? { [toggleFavoriteMutation.variables.id]: true }
+                    : undefined
+                }
+              />
 
               {pagination && pagination.pageCount > 1 ? (
                 <div className="flex items-center justify-between rounded-xl border border-border/80 bg-card p-3">

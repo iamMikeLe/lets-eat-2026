@@ -6,6 +6,7 @@ import {
   getRecipeById,
   getRecipes,
   getRecipeTags,
+  toggleRecipeFavorite,
   updateRecipe,
 } from './api'
 import type { RecipePayload, RecipesQueryParams } from './types'
@@ -75,6 +76,23 @@ export function useDeleteRecipe() {
       return Promise.all([
         queryClient.invalidateQueries({ queryKey: recipesQueryKey }),
         queryClient.invalidateQueries({ queryKey: recipeTagsQueryKey }),
+      ])
+    },
+  })
+}
+
+export function useToggleRecipeFavorite() {
+  const queryClient = useQueryClient()
+
+  return useMutation({
+    mutationFn: ({ id, isFavorite }: { id: string; isFavorite: boolean }) =>
+      toggleRecipeFavorite(id, isFavorite),
+    onSuccess: (_recipe, variables) => {
+      return Promise.all([
+        queryClient.invalidateQueries({ queryKey: recipesQueryKey }),
+        queryClient.invalidateQueries({
+          queryKey: recipeQueryKey(variables.id),
+        }),
       ])
     },
   })

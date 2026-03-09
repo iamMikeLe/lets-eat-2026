@@ -4,6 +4,7 @@ import {
   CardHeader,
   CardTitle,
 } from '@/shared/components/ui/card'
+import { Heart } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import type { Recipe } from '@/features/recipes/types'
@@ -27,9 +28,16 @@ function formatRating(rating?: number): string {
 type RecipeListProps = {
   recipes: Recipe[]
   canManage?: boolean
+  onToggleFavorite?: (recipe: Recipe) => void
+  favoriteLoadingById?: Record<string, boolean>
 }
 
-export function RecipeList({ recipes, canManage = false }: RecipeListProps) {
+export function RecipeList({
+  recipes,
+  canManage = false,
+  onToggleFavorite,
+  favoriteLoadingById,
+}: RecipeListProps) {
   if (!recipes.length) {
     return (
       <Card>
@@ -59,9 +67,25 @@ export function RecipeList({ recipes, canManage = false }: RecipeListProps) {
               <CardTitle className="line-clamp-1 text-lg">
                 {recipe.name}
               </CardTitle>
-              <span className="rounded-md bg-muted px-2 py-1 text-xs font-medium text-muted-foreground">
-                {recipe.isFavorite ? '♥ Favorite' : '♡ Save'}
-              </span>
+              {canManage ? (
+                <button
+                  type="button"
+                  aria-label={
+                    recipe.isFavorite
+                      ? 'Remove from favorites'
+                      : 'Add to favorites'
+                  }
+                  onClick={() => onToggleFavorite?.(recipe)}
+                  disabled={favoriteLoadingById?.[recipe.id]}
+                  className="inline-flex h-8 w-8 items-center justify-center rounded-md border border-input"
+                >
+                  <Heart
+                    className={recipe.isFavorite ? 'text-red-500' : 'text-muted-foreground'}
+                    size={16}
+                    fill={recipe.isFavorite ? 'currentColor' : 'none'}
+                  />
+                </button>
+              ) : null}
             </div>
             <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
               <span className="rounded-md bg-muted px-2 py-1">
