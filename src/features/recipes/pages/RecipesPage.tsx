@@ -1,11 +1,11 @@
 import { Moon, Sun } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/useAuth'
 import {
+  useInfiniteRecipes,
   useRecipeTags,
-  useRecipes,
   useToggleRecipeFavorite,
 } from '@/features/recipes/hooks'
 import { RecipeList } from '@/features/recipes/components/RecipeList'
@@ -24,27 +24,61 @@ export function RecipesPage() {
   const [theme, setTheme] = useState<ThemeMode>(() => getPreferredTheme())
   const [search, setSearch] = useState('')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
-  const [page, setPage] = useState(1)
   const pageSize = 6
+  const loadMoreRef = useRef<HTMLDivElement | null>(null)
 
-  const recipesQuery = useRecipes({
+  const recipesQuery = useInfiniteRecipes({
     search,
     tags: selectedTags,
-    page,
     pageSize,
   })
   const toggleFavoriteMutation = useToggleRecipeFavorite()
   const tagsQuery = useRecipeTags()
 
-  const recipes = recipesQuery.data?.data ?? []
-  const pagination = recipesQuery.data?.meta.pagination
+  const recipes = recipesQuery.data?.pages.flatMap((page) => page.data) ?? []
+  const totalRecipes = recipesQuery.data?.pages[0]?.meta.pagination.total ?? 0
+  const hasNextPage = recipesQuery.hasNextPage
+  const isFetchingNextPage = recipesQuery.isFetchingNextPage
+  const fetchNextPage = recipesQuery.fetchNextPage
 
   useEffect(() => {
     applyTheme(theme)
   }, [theme])
 
+  useEffect(() => {
+    const sentinelElement = loadMoreRef.current
+
+    if (!sentinelElement) {
+      return
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const firstEntry = entries[0]
+
+        if (
+          firstEntry?.isIntersecting &&
+          hasNextPage &&
+          !isFetchingNextPage
+        ) {
+          void fetchNextPage()
+        }
+      },
+      { rootMargin: '160px' },
+    )
+
+    observer.observe(sentinelElement)
+
+    return () => {
+      observer.disconnect()
+    }
+  }, [
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
+  ])
+
   const toggleTag = (tag: string) => {
-    setPage(1)
     setSelectedTags((currentTags) =>
       currentTags.includes(tag)
         ? currentTags.filter((currentTag) => currentTag !== tag)
@@ -53,7 +87,6 @@ export function RecipesPage() {
   }
 
   const clearFilters = () => {
-    setPage(1)
     setSearch('')
     setSelectedTags([])
   }
@@ -150,7 +183,6 @@ export function RecipesPage() {
               <Input
                 value={search}
                 onChange={(event) => {
-                  setPage(1)
                   setSearch(event.target.value)
                 }}
                 placeholder="Search meals by name or description"
@@ -181,9 +213,9 @@ export function RecipesPage() {
               })}
             </div>
 
-            {pagination ? (
+            {recipesQuery.data ? (
               <p className="text-xs text-muted-foreground">
-                Showing {recipes.length} of {pagination.total} meals
+                Showing {recipes.length} of {totalRecipes} meals
               </p>
             ) : null}
           </div>
@@ -210,37 +242,15 @@ export function RecipesPage() {
                 }
               />
 
-              {pagination && pagination.pageCount > 1 ? (
-                <div className="flex items-center justify-between rounded-xl border border-border/80 bg-card p-3">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      setPage((currentPage) => Math.max(1, currentPage - 1))
-                    }
-                    disabled={pagination.page <= 1}
-                  >
-                    Previous
-                  </Button>
-
-                  <p className="text-sm text-muted-foreground">
-                    Page {pagination.page} of {pagination.pageCount}
-                  </p>
-
-                  <Button
-                    type="button"
-                    variant="outline"
-                    onClick={() =>
-                      setPage((currentPage) =>
-                        Math.min(pagination.pageCount, currentPage + 1),
-                      )
-                    }
-                    disabled={pagination.page >= pagination.pageCount}
-                  >
-                    Next
-                  </Button>
-                </div>
+              {recipesQuery.isFetchingNextPage ? (
+                <p className="text-sm text-muted-foreground">Loading more meals...</p>
               ) : null}
+
+              {!recipesQuery.hasNextPage && recipes.length > 0 ? (
+                <p className="text-sm text-muted-foreground">You reached the end.</p>
+              ) : null}
+
+              <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
             </>
           ) : null}
         </section>

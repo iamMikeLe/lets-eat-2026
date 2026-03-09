@@ -1,4 +1,9 @@
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import {
+  useInfiniteQuery,
+  useMutation,
+  useQuery,
+  useQueryClient,
+} from '@tanstack/react-query'
 
 import {
   createRecipe,
@@ -20,6 +25,27 @@ export function useRecipes(params: RecipesQueryParams = {}) {
   return useQuery({
     queryKey: [...recipesQueryKey, params],
     queryFn: () => getRecipes(params),
+  })
+}
+
+export function useInfiniteRecipes(
+  params: Omit<RecipesQueryParams, 'page'> & { pageSize?: number } = {},
+) {
+  const pageSize = params.pageSize ?? 6
+
+  return useInfiniteQuery({
+    queryKey: [...recipesQueryKey, 'infinite', { ...params, pageSize }],
+    initialPageParam: 1,
+    queryFn: ({ pageParam }) =>
+      getRecipes({
+        ...params,
+        page: pageParam,
+        pageSize,
+      }),
+    getNextPageParam: (lastPage) => {
+      const { page, pageCount } = lastPage.meta.pagination
+      return page < pageCount ? page + 1 : undefined
+    },
   })
 }
 
