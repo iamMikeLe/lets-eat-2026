@@ -56,11 +56,7 @@ export function RecipesPage() {
       (entries) => {
         const firstEntry = entries[0]
 
-        if (
-          firstEntry?.isIntersecting &&
-          hasNextPage &&
-          !isFetchingNextPage
-        ) {
+        if (firstEntry?.isIntersecting && hasNextPage && !isFetchingNextPage) {
           void fetchNextPage()
         }
       },
@@ -72,11 +68,7 @@ export function RecipesPage() {
     return () => {
       observer.disconnect()
     }
-  }, [
-    fetchNextPage,
-    hasNextPage,
-    isFetchingNextPage,
-  ])
+  }, [fetchNextPage, hasNextPage, isFetchingNextPage])
 
   const toggleTag = (tag: string) => {
     setSelectedTags((currentTags) =>
@@ -243,11 +235,15 @@ export function RecipesPage() {
               />
 
               {recipesQuery.isFetchingNextPage ? (
-                <p className="text-sm text-muted-foreground">Loading more meals...</p>
+                <p className="text-sm text-muted-foreground">
+                  Loading more meals...
+                </p>
               ) : null}
 
               {!recipesQuery.hasNextPage && recipes.length > 0 ? (
-                <p className="text-sm text-muted-foreground">You reached the end.</p>
+                <p className="text-sm text-muted-foreground">
+                  You reached the end.
+                </p>
               ) : null}
 
               <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
