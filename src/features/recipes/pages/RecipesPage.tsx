@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { Moon, Sun } from 'lucide-react'
+import { useEffect, useState } from 'react'
 import { Link } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/useAuth'
@@ -11,9 +12,16 @@ import { RecipeList } from '@/features/recipes/components/RecipeList'
 import type { Recipe } from '@/features/recipes/types'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+import {
+  applyTheme,
+  getPreferredTheme,
+  toggleTheme,
+  type ThemeMode,
+} from '@/shared/theme/theme'
 
 export function RecipesPage() {
   const { isAuthenticated, logout } = useAuth()
+  const [theme, setTheme] = useState<ThemeMode>(() => getPreferredTheme())
   const [search, setSearch] = useState('')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [page, setPage] = useState(1)
@@ -30,6 +38,10 @@ export function RecipesPage() {
 
   const recipes = recipesQuery.data?.data ?? []
   const pagination = recipesQuery.data?.meta.pagination
+
+  useEffect(() => {
+    applyTheme(theme)
+  }, [theme])
 
   const toggleTag = (tag: string) => {
     setPage(1)
@@ -64,6 +76,16 @@ export function RecipesPage() {
             </h1>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => setTheme((currentTheme) => toggleTheme(currentTheme))}
+              aria-label={
+                theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+              }
+            >
+              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
+            </Button>
             {isAuthenticated ? (
               <>
                 <Link
