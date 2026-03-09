@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 
-import { uploadMealImage } from '@/features/recipes/api'
+import { deleteMealImageByUrl, uploadMealImage } from '@/features/recipes/api'
 import {
   useCreateRecipe,
   useRecipe,
@@ -37,6 +37,8 @@ export function RecipeFormPage() {
   const updateRecipeMutation = useUpdateRecipe(recipeId ?? '')
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null)
   const [localImagePreviewUrl, setLocalImagePreviewUrl] = useState<string>('')
+  const [isImageMarkedForRemoval, setIsImageMarkedForRemoval] =
+    useState(false)
   const [imageUploadError, setImageUploadError] = useState<string | null>(null)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [uploadProgressPercent, setUploadProgressPercent] = useState(0)
@@ -81,7 +83,8 @@ export function RecipeFormPage() {
   }, [form, isEditMode, recipeQuery.data])
 
   const imagePreviewUrl =
-    localImagePreviewUrl || recipeQuery.data?.imageUrl || ''
+    localImagePreviewUrl ||
+    (isImageMarkedForRemoval ? '' : recipeQuery.data?.imageUrl || '')
 
   const onImageFileChange = (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null
@@ -105,8 +108,23 @@ export function RecipeFormPage() {
     }
 
     setSelectedImageFile(file)
+    setIsImageMarkedForRemoval(false)
     setImageUploadError(null)
     setLocalImagePreviewUrl(URL.createObjectURL(file))
+  }
+
+  const onRemoveImage = () => {
+    if (localImagePreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(localImagePreviewUrl)
+    }
+
+    setSelectedImageFile(null)
+    setLocalImagePreviewUrl('')
+    setImageUploadError(null)
+
+    if (recipeQuery.data?.imageUrl) {
+      setIsImageMarkedForRemoval(true)
+    }
   }
 
   const onSubmit = async (values: RecipeFormData) => {
@@ -119,7 +137,10 @@ export function RecipeFormPage() {
       return Number.isFinite(nextValue) ? nextValue : undefined
     }
 
-    let nextImageUrl = recipeQuery.data?.imageUrl
+    const currentImageUrl = recipeQuery.data?.imageUrl
+    let nextImageUrl: string | null | undefined = isImageMarkedForRemoval
+      ? null
+      : currentImageUrl
 
     if (selectedImageFile) {
       setIsUploadingImage(true)
@@ -160,6 +181,18 @@ export function RecipeFormPage() {
 
     if (isEditMode && recipeId) {
       await updateRecipeMutation.mutateAsync(payload)
+
+      if (currentImageUrl && currentImageUrl !== nextImageUrl) {
+        try {
+          await deleteMealImageByUrl(currentImageUrl)
+        } catch {
+          setImageUploadError(
+            'Recipe saved, but old image could not be deleted from Media Library.',
+          )
+          return
+        }
+      }
+
       navigate(`/recipes/${recipeId}`)
       return
     }
@@ -261,6 +294,16 @@ export function RecipeFormPage() {
                 meal.
               </p>
             )}
+            {(imagePreviewUrl || recipeQuery.data?.imageUrl) && !isUploadingImage ? (
+              <Button type="button" variant="outline" onClick={onRemoveImage}>
+                Remove image
+              </Button>
+            ) : null}
+            {isImageMarkedForRemoval ? (
+              <p className="text-xs text-muted-foreground">
+                Image will be removed when you save changes.
+              </p>
+            ) : null}
             {isUploadingImage ? (
               <div className="space-y-1">
                 <div className="h-2 w-full overflow-hidden rounded bg-muted">

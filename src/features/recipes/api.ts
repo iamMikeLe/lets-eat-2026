@@ -240,6 +240,86 @@ function buildAuthHeaders(includeJsonContentType = true): HeadersInit {
   }
 }
 
+function getUploadFileIdFromMetadataUrl(imageUrl: string): number | null {
+  let parsedUrl: URL
+
+  try {
+    parsedUrl = new URL(imageUrl, API_ORIGIN)
+  } catch {
+    return null
+  }
+
+  const metadataMatch = parsedUrl.pathname.match(/^\/api\/upload\/files\/(\d+)$/)
+  if (!metadataMatch) {
+    return null
+  }
+
+  const parsedId = Number(metadataMatch[1])
+  return Number.isFinite(parsedId) ? parsedId : null
+}
+
+function resolveUploadPath(imageUrl: string): string | null {
+  if (imageUrl.startsWith(API_ORIGIN)) {
+    return imageUrl.slice(API_ORIGIN.length)
+  }
+
+  if (imageUrl.startsWith('/')) {
+    return imageUrl
+  }
+
+  return null
+}
+
+function parseUploadFilesList(value: unknown): StrapiUploadFile[] {
+  if (!Array.isArray(value)) {
+    return []
+  }
+
+  return value
+    .filter((entry): entry is Record<string, unknown> => isObject(entry))
+    .map((entry) => ({
+      id: Number(entry.id),
+      url: typeof entry.url === 'string' ? entry.url : undefined,
+    }))
+    .filter((entry) => Number.isFinite(entry.id))
+}
+
+async function resolveUploadFileIdByUrl(
+  imageUrl: string,
+): Promise<number | null> {
+  const metadataFileId = getUploadFileIdFromMetadataUrl(imageUrl)
+  if (metadataFileId) {
+    return metadataFileId
+  }
+
+  const uploadPath = resolveUploadPath(imageUrl)
+  if (!uploadPath) {
+    return null
+  }
+
+  const searchParams = new URLSearchParams()
+  searchParams.set('filters[$or][0][url][$eq]', uploadPath)
+  searchParams.set('filters[$or][1][url][$eq]', imageUrl)
+  searchParams.set('pagination[page]', '1')
+  searchParams.set('pagination[pageSize]', '1')
+
+  const response = await fetch(
+    `${API_ORIGIN}/api/upload/files?${searchParams.toString()}`,
+    {
+      headers: buildAuthHeaders(false),
+    },
+  )
+  const responseJson = await parseProtectedJsonResponse<unknown>(response)
+  const uploadFiles = parseUploadFilesList(responseJson)
+  const uploadFile = uploadFiles[0]
+
+  if (!uploadFile) {
+    return null
+  }
+
+  return uploadFile.id
+}
+
 export async function uploadMealImage(
   file: File,
   onProgress?: UploadProgressCallback,
@@ -311,6 +391,24 @@ export async function uploadMealImage(
   }
 
   throw new Error('Upload succeeded but image URL is missing in response')
+}
+
+export async function deleteMealImageByUrl(imageUrl: string): Promise<void> {
+  const uploadFileId = await resolveUploadFileIdByUrl(imageUrl)
+
+  if (!uploadFileId) {
+    return
+  }
+
+  const response = await fetch(`${API_ORIGIN}/api/upload/files/${uploadFileId}`, {
+    method: 'DELETE',
+    headers: buildAuthHeaders(false),
+  })
+
+  if (!response.ok) {
+    handleProtectedAuthFailure(response.status)
+    throw new Error(`Failed to delete uploaded image with id "${uploadFileId}"`)
+  }
 }
 
 export async function getRecipes(

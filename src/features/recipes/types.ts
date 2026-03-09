@@ -19,7 +19,7 @@ export type RecipePayload = {
   tags?: string[]
   rating?: number
   isFavorite?: boolean
-  imageUrl?: string
+  imageUrl?: string | null
   prepTime?: number
   cookTime?: number
   servings?: number
