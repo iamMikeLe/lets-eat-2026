@@ -1,4 +1,4 @@
-import { Moon, Sun } from 'lucide-react'
+import { ChevronDown, Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { Link } from 'react-router-dom'
 
@@ -24,6 +24,7 @@ export function RecipesPage() {
   const [theme, setTheme] = useState<ThemeMode>(() => getPreferredTheme())
   const [search, setSearch] = useState('')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
+  const [isTagsExpanded, setIsTagsExpanded] = useState(false)
   const pageSize = 6
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
 
@@ -182,30 +183,52 @@ export function RecipesPage() {
               </Button>
             </div>
 
-            <div className="flex flex-wrap gap-2">
-              {tagsQuery.data?.map((tag) => {
-                const isActive = selectedTags.includes(tag)
+            <div className="space-y-2">
+              <button
+                type="button"
+                onClick={() => setIsTagsExpanded((expanded) => !expanded)}
+                aria-expanded={isTagsExpanded}
+                aria-controls="recipes-tags-filter"
+                className="inline-flex items-center gap-2 text-sm font-medium text-foreground"
+              >
+                <ChevronDown
+                  size={16}
+                  className={
+                    isTagsExpanded
+                      ? 'transition-transform'
+                      : 'rotate-[-90deg] transition-transform'
+                  }
+                />
+                Tags filter
+              </button>
 
-                return (
-                  <button
-                    key={tag}
-                    type="button"
-                    onClick={() => toggleTag(tag)}
-                    className={
-                      isActive
-                        ? 'inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground'
-                        : 'inline-flex h-8 items-center rounded-md border border-input px-3 text-xs font-medium text-muted-foreground'
-                    }
-                  >
-                    {tag}
-                  </button>
-                )
-              })}
+              {isTagsExpanded ? (
+                <div id="recipes-tags-filter" className="flex flex-wrap gap-2">
+                  {tagsQuery.data?.map((tag) => {
+                    const isActive = selectedTags.includes(tag)
+
+                    return (
+                      <button
+                        key={tag}
+                        type="button"
+                        onClick={() => toggleTag(tag)}
+                        className={
+                          isActive
+                            ? 'inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground'
+                            : 'inline-flex h-8 items-center rounded-md border border-input px-3 text-xs font-medium text-muted-foreground'
+                        }
+                      >
+                        {tag}
+                      </button>
+                    )
+                  })}
+                </div>
+              ) : null}
             </div>
 
             {recipesQuery.data ? (
               <p className="text-xs text-muted-foreground">
-                Showing {recipes.length} of {totalRecipes} meals
+                {totalRecipes} meals total
               </p>
             ) : null}
           </div>
