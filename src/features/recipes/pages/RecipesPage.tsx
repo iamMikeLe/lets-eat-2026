@@ -79,9 +79,13 @@ export function RecipesPage() {
             <Button
               type="button"
               variant="outline"
-              onClick={() => setTheme((currentTheme) => toggleTheme(currentTheme))}
+              onClick={() =>
+                setTheme((currentTheme) => toggleTheme(currentTheme))
+              }
               aria-label={
-                theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+                theme === 'dark'
+                  ? 'Switch to light theme'
+                  : 'Switch to dark theme'
               }
             >
               {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
@@ -108,7 +112,7 @@ export function RecipesPage() {
             )}
           </div>
         </div>
-        <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-4 pb-3 sm:px-6">
+        <div className="mx-auto hidden w-full max-w-5xl items-center gap-2 px-4 pb-3 sm:flex sm:px-6">
           <Link
             to="/recipes"
             className="inline-flex h-8 items-center justify-center rounded-md bg-muted px-3 text-xs font-medium"
@@ -250,22 +254,9 @@ export function RecipesPage() {
           >
             Recipes
           </Link>
-          {isAuthenticated ? (
-            <button
-              type="button"
-              onClick={logout}
-              className="inline-flex h-10 items-center justify-center rounded-md border border-input text-sm font-medium text-muted-foreground"
-            >
-              Logout
-            </button>
-          ) : (
-            <Link
-              to="/auth"
-              className="inline-flex h-10 items-center justify-center rounded-md border border-input text-sm font-medium text-muted-foreground"
-            >
-              Login
-            </Link>
-          )}
+          <span className="inline-flex h-10 items-center justify-center rounded-md border border-input text-sm font-medium text-muted-foreground">
+            Places (soon)
+          </span>
         </div>
       </nav>
     </div>
