@@ -37,8 +37,7 @@ export function RecipeFormPage() {
   const updateRecipeMutation = useUpdateRecipe(recipeId ?? '')
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null)
   const [localImagePreviewUrl, setLocalImagePreviewUrl] = useState<string>('')
-  const [isImageMarkedForRemoval, setIsImageMarkedForRemoval] =
-    useState(false)
+  const [isImageMarkedForRemoval, setIsImageMarkedForRemoval] = useState(false)
   const [imageUploadError, setImageUploadError] = useState<string | null>(null)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [uploadProgressPercent, setUploadProgressPercent] = useState(0)
@@ -294,7 +293,8 @@ export function RecipeFormPage() {
                 meal.
               </p>
             )}
-            {(imagePreviewUrl || recipeQuery.data?.imageUrl) && !isUploadingImage ? (
+            {(imagePreviewUrl || recipeQuery.data?.imageUrl) &&
+            !isUploadingImage ? (
               <Button type="button" variant="outline" onClick={onRemoveImage}>
                 Remove image
               </Button>

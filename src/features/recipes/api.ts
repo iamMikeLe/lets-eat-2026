@@ -249,7 +249,9 @@ function getUploadFileIdFromMetadataUrl(imageUrl: string): number | null {
     return null
   }
 
-  const metadataMatch = parsedUrl.pathname.match(/^\/api\/upload\/files\/(\d+)$/)
+  const metadataMatch = parsedUrl.pathname.match(
+    /^\/api\/upload\/files\/(\d+)$/,
+  )
   if (!metadataMatch) {
     return null
   }
@@ -400,10 +402,13 @@ export async function deleteMealImageByUrl(imageUrl: string): Promise<void> {
     return
   }
 
-  const response = await fetch(`${API_ORIGIN}/api/upload/files/${uploadFileId}`, {
-    method: 'DELETE',
-    headers: buildAuthHeaders(false),
-  })
+  const response = await fetch(
+    `${API_ORIGIN}/api/upload/files/${uploadFileId}`,
+    {
+      method: 'DELETE',
+      headers: buildAuthHeaders(false),
+    },
+  )
 
   if (!response.ok) {
     handleProtectedAuthFailure(response.status)

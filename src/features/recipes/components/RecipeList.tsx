@@ -79,9 +79,6 @@ export function RecipeList({ recipes, canManage = false }: RecipeListProps) {
             </div>
           </CardHeader>
           <CardContent className="space-y-4">
-            <p className="line-clamp-2 text-sm text-muted-foreground">
-              {recipe.description}
-            </p>
             <div className="flex flex-wrap gap-2">
               {recipe.tags.slice(0, 4).map((tag) => (
                 <span
