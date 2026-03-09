@@ -30,9 +30,12 @@ type StrapiSingleResponse<T> = {
 
 type StrapiUploadFile = {
   id: number
+  url?: string
 }
 
 type UploadProgressCallback = (progressPercent: number) => void
+
+const MEAL_UPLOAD_FOLDER_PATH = 'meals'
 
 function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null
@@ -75,14 +78,38 @@ function resolveImageUrl(value: unknown): string | undefined {
   return value
 }
 
+function extractEntryRecord(entry: unknown): Record<string, unknown> {
+  return isObject(entry) ? entry : {}
+}
+
+function extractEntryAttributes(
+  entryRecord: Record<string, unknown>,
+): Record<string, unknown> {
+  return isObject(entryRecord.attributes) ? entryRecord.attributes : entryRecord
+}
+
+function getEntryIdentifier(entry: unknown): string {
+  const entryRecord = extractEntryRecord(entry)
+  const entryAttributes = extractEntryAttributes(entryRecord)
+
+  const documentId =
+    typeof entryRecord.documentId === 'string'
+      ? entryRecord.documentId
+      : typeof entryAttributes.documentId === 'string'
+        ? entryAttributes.documentId
+        : undefined
+
+  const numericOrStringId = entryRecord.id ?? entryAttributes.id
+
+  return documentId ?? String(numericOrStringId ?? '')
+}
+
 function normalizeRecipe(entry: unknown): Recipe {
-  const rawEntry = isObject(entry) ? entry : {}
-  const rawAttributes = isObject(rawEntry.attributes)
-    ? rawEntry.attributes
-    : rawEntry
+  const rawEntry = extractEntryRecord(entry)
+  const rawAttributes = extractEntryAttributes(rawEntry)
 
   return {
-    id: String(rawEntry.id ?? rawAttributes.id ?? ''),
+    id: getEntryIdentifier(entry),
     name: typeof rawAttributes.name === 'string' ? rawAttributes.name : '',
     description:
       typeof rawAttributes.description === 'string'
@@ -157,6 +184,31 @@ async function parseProtectedJsonResponse<T>(response: Response): Promise<T> {
   return parseJsonResponse<T>(response)
 }
 
+function buildSingleEntryFallbackQuery(identifier: string): string {
+  const fallbackQuery = new URLSearchParams()
+  fallbackQuery.set('filters[$or][0][id][$eq]', identifier)
+  fallbackQuery.set('filters[$or][1][documentId][$eq]', identifier)
+  fallbackQuery.set('pagination[page]', '1')
+  fallbackQuery.set('pagination[pageSize]', '1')
+
+  return fallbackQuery.toString()
+}
+
+async function resolveMutationIdentifier(identifier: string): Promise<string> {
+  const response = await fetch(
+    `${BASE_URL}?${buildSingleEntryFallbackQuery(identifier)}`,
+  )
+  const responseJson =
+    await parseJsonResponse<StrapiListResponse<unknown>>(response)
+  const matchedEntry = responseJson.data[0]
+
+  if (!matchedEntry) {
+    return identifier
+  }
+
+  return getEntryIdentifier(matchedEntry) || identifier
+}
+
 function buildListQuery(params: RecipesQueryParams): string {
   const searchParams = new URLSearchParams()
   const page = Math.max(1, params.page ?? 1)
@@ -194,6 +246,15 @@ export async function uploadMealImage(
 ): Promise<string> {
   const formData = new FormData()
   formData.append('files', file)
+  formData.append('path', MEAL_UPLOAD_FOLDER_PATH)
+  formData.append(
+    'fileInfo',
+    JSON.stringify({
+      name: file.name,
+      alternativeText: file.name,
+      folderPath: MEAL_UPLOAD_FOLDER_PATH,
+    }),
+  )
 
   const responseJson = await new Promise<StrapiUploadFile[]>(
     (resolve, reject) => {
@@ -243,7 +304,13 @@ export async function uploadMealImage(
     throw new Error('Failed to upload meal image')
   }
 
-  return `${API_ORIGIN}/api/upload/files/${uploadedFile.id}`
+  const uploadedImageUrl = resolveImageUrl(uploadedFile.url)
+
+  if (uploadedImageUrl) {
+    return uploadedImageUrl
+  }
+
+  throw new Error('Upload succeeded but image URL is missing in response')
 }
 
 export async function getRecipes(
@@ -309,12 +376,8 @@ export async function getRecipeById(id: string): Promise<Recipe> {
     await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
   }
 
-  const fallbackQuery = new URLSearchParams()
-  fallbackQuery.set('filters[id][$eq]', id)
-  fallbackQuery.set('pagination[page]', '1')
-  fallbackQuery.set('pagination[pageSize]', '1')
   const fallbackResponse = await fetch(
-    `${BASE_URL}?${fallbackQuery.toString()}`,
+    `${BASE_URL}?${buildSingleEntryFallbackQuery(id)}`,
   )
   const fallbackJson =
     await parseJsonResponse<StrapiListResponse<unknown>>(fallbackResponse)
@@ -347,29 +410,58 @@ export async function updateRecipe(
   id: string,
   payload: RecipePayload,
 ): Promise<Recipe> {
-  const response = await fetch(`${BASE_URL}/${id}`, {
+  const requestBody = JSON.stringify({ data: toRecipePayload(payload) })
+  let targetIdentifier = id
+  let response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
     method: 'PUT',
     headers: buildAuthHeaders(),
-    body: JSON.stringify({ data: toRecipePayload(payload) }),
+    body: requestBody,
   })
+
+  if (response.status === 404) {
+    const resolvedIdentifier = await resolveMutationIdentifier(id)
+
+    if (resolvedIdentifier !== id) {
+      targetIdentifier = resolvedIdentifier
+      response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
+        method: 'PUT',
+        headers: buildAuthHeaders(),
+        body: requestBody,
+      })
+    }
+  }
+
   const responseJson =
     await parseProtectedJsonResponse<StrapiSingleResponse<unknown>>(response)
 
   if (!responseJson.data) {
-    throw new Error(`Failed to update recipe with id "${id}"`)
+    throw new Error(`Failed to update recipe with id "${targetIdentifier}"`)
   }
 
   return normalizeRecipe(responseJson.data)
 }
 
 export async function deleteRecipe(id: string): Promise<void> {
-  const response = await fetch(`${BASE_URL}/${id}`, {
+  let targetIdentifier = id
+  let response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
     method: 'DELETE',
     headers: buildAuthHeaders(false),
   })
 
+  if (response.status === 404) {
+    const resolvedIdentifier = await resolveMutationIdentifier(id)
+
+    if (resolvedIdentifier !== id) {
+      targetIdentifier = resolvedIdentifier
+      response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
+        method: 'DELETE',
+        headers: buildAuthHeaders(false),
+      })
+    }
+  }
+
   if (!response.ok) {
     handleProtectedAuthFailure(response.status)
-    throw new Error(`Failed to delete recipe with id "${id}"`)
+    throw new Error(`Failed to delete recipe with id "${targetIdentifier}"`)
   }
 }
