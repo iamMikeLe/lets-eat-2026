@@ -4,6 +4,7 @@ import type {
   RecipesListResponse,
   RecipesQueryParams,
 } from './types'
+import { clearAuthToken, getAuthToken } from '@/shared/auth/token'
 
 const BASE_URL = 'https://api.mike-le.info/api/meals'
 const API_ORIGIN = 'https://api.mike-le.info'
@@ -125,6 +126,37 @@ async function parseJsonResponse<T>(response: Response): Promise<T> {
   return responseJson
 }
 
+function redirectToLogin(): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  if (window.location.pathname.startsWith('/auth')) {
+    return
+  }
+
+  const redirectPath = `${window.location.pathname}${window.location.search}`
+  const redirectQuery = new URLSearchParams({ redirect: redirectPath })
+  window.location.assign(`/auth?${redirectQuery.toString()}`)
+}
+
+function handleProtectedAuthFailure(status: number): void {
+  if (status !== 401 && status !== 403) {
+    return
+  }
+
+  clearAuthToken()
+  redirectToLogin()
+}
+
+async function parseProtectedJsonResponse<T>(response: Response): Promise<T> {
+  if (!response.ok) {
+    handleProtectedAuthFailure(response.status)
+  }
+
+  return parseJsonResponse<T>(response)
+}
+
 function buildListQuery(params: RecipesQueryParams): string {
   const searchParams = new URLSearchParams()
   const page = Math.max(1, params.page ?? 1)
@@ -147,6 +179,15 @@ function buildListQuery(params: RecipesQueryParams): string {
   return searchParams.toString()
 }
 
+function buildAuthHeaders(includeJsonContentType = true): HeadersInit {
+  const token = getAuthToken()
+
+  return {
+    ...(includeJsonContentType ? { 'Content-Type': 'application/json' } : {}),
+    ...(token ? { Authorization: `Bearer ${token}` } : {}),
+  }
+}
+
 export async function uploadMealImage(
   file: File,
   onProgress?: UploadProgressCallback,
@@ -158,6 +199,11 @@ export async function uploadMealImage(
     (resolve, reject) => {
       const xhr = new XMLHttpRequest()
       xhr.open('POST', UPLOAD_URL)
+      const token = getAuthToken()
+
+      if (token) {
+        xhr.setRequestHeader('Authorization', `Bearer ${token}`)
+      }
 
       xhr.upload.onprogress = (event) => {
         if (!event.lengthComputable || !onProgress) {
@@ -170,6 +216,7 @@ export async function uploadMealImage(
 
       xhr.onload = () => {
         if (xhr.status < 200 || xhr.status >= 300) {
+          handleProtectedAuthFailure(xhr.status)
           reject(new Error(`Image upload failed with status ${xhr.status}`))
           return
         }
@@ -283,13 +330,11 @@ export async function getRecipeById(id: string): Promise<Recipe> {
 export async function createRecipe(payload: RecipePayload): Promise<Recipe> {
   const response = await fetch(BASE_URL, {
     method: 'POST',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: buildAuthHeaders(),
     body: JSON.stringify({ data: toRecipePayload(payload) }),
   })
   const responseJson =
-    await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
+    await parseProtectedJsonResponse<StrapiSingleResponse<unknown>>(response)
 
   if (!responseJson.data) {
     throw new Error('Failed to create recipe')
@@ -304,13 +349,11 @@ export async function updateRecipe(
 ): Promise<Recipe> {
   const response = await fetch(`${BASE_URL}/${id}`, {
     method: 'PUT',
-    headers: {
-      'Content-Type': 'application/json',
-    },
+    headers: buildAuthHeaders(),
     body: JSON.stringify({ data: toRecipePayload(payload) }),
   })
   const responseJson =
-    await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
+    await parseProtectedJsonResponse<StrapiSingleResponse<unknown>>(response)
 
   if (!responseJson.data) {
     throw new Error(`Failed to update recipe with id "${id}"`)
@@ -322,9 +365,11 @@ export async function updateRecipe(
 export async function deleteRecipe(id: string): Promise<void> {
   const response = await fetch(`${BASE_URL}/${id}`, {
     method: 'DELETE',
+    headers: buildAuthHeaders(false),
   })
 
   if (!response.ok) {
+    handleProtectedAuthFailure(response.status)
     throw new Error(`Failed to delete recipe with id "${id}"`)
   }
 }

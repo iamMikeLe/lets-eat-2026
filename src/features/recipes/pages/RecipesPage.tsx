@@ -1,12 +1,14 @@
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 
+import { useAuth } from '@/features/auth/useAuth'
 import { useRecipeTags, useRecipes } from '@/features/recipes/hooks'
 import { RecipeList } from '@/features/recipes/components/RecipeList'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
 export function RecipesPage() {
+  const { isAuthenticated, logout } = useAuth()
   const [search, setSearch] = useState('')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [page, setPage] = useState(1)
@@ -48,12 +50,28 @@ export function RecipesPage() {
               Meal Explorer
             </h1>
           </div>
-          <Link
-            to="/recipes/new"
-            className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
-          >
-            New Meal
-          </Link>
+          <div className="flex items-center gap-2">
+            {isAuthenticated ? (
+              <>
+                <Link
+                  to="/recipes/new"
+                  className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
+                >
+                  New Meal
+                </Link>
+                <Button type="button" variant="outline" onClick={logout}>
+                  Logout
+                </Button>
+              </>
+            ) : (
+              <Link
+                to="/auth"
+                className="inline-flex h-9 items-center justify-center rounded-md border border-input px-4 text-sm font-medium"
+              >
+                  Login
+              </Link>
+            )}
+          </div>
         </div>
         <div className="mx-auto flex w-full max-w-5xl items-center gap-2 px-4 pb-3 sm:px-6">
           <Link
@@ -77,6 +95,11 @@ export function RecipesPage() {
             Name, image, short description, rating, favorite state, prep/cook
             time, servings, and top tags for quick browse decisions.
           </p>
+          {!isAuthenticated ? (
+            <p className="mt-2 text-sm text-muted-foreground">
+              You are in browse mode. Login to create, edit, delete, and upload images.
+            </p>
+          ) : null}
         </section>
 
         <section className="space-y-3">
@@ -135,7 +158,7 @@ export function RecipesPage() {
 
           {!recipesQuery.isLoading && !recipesQuery.isError ? (
             <>
-              <RecipeList recipes={recipes} />
+              <RecipeList recipes={recipes} canManage={isAuthenticated} />
 
               {pagination && pagination.pageCount > 1 ? (
                 <div className="flex items-center justify-between rounded-xl border border-border/80 bg-card p-3">
@@ -181,9 +204,22 @@ export function RecipesPage() {
           >
             Recipes
           </Link>
-          <span className="inline-flex h-10 items-center justify-center rounded-md border border-input text-sm font-medium text-muted-foreground">
-            Places
-          </span>
+          {isAuthenticated ? (
+            <button
+              type="button"
+              onClick={logout}
+              className="inline-flex h-10 items-center justify-center rounded-md border border-input text-sm font-medium text-muted-foreground"
+            >
+              Logout
+            </button>
+          ) : (
+            <Link
+              to="/auth"
+              className="inline-flex h-10 items-center justify-center rounded-md border border-input text-sm font-medium text-muted-foreground"
+            >
+              Login
+            </Link>
+          )}
         </div>
       </nav>
     </div>

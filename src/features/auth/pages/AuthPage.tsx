@@ -1,0 +1,88 @@
+import type { FormEvent } from 'react'
+import { useState } from 'react'
+import { useNavigate, useSearchParams } from 'react-router-dom'
+
+import { useAuth } from '@/features/auth/useAuth'
+import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+
+export function AuthPage() {
+  const navigate = useNavigate()
+  const [searchParams] = useSearchParams()
+  const redirectPath = searchParams.get('redirect') || '/recipes'
+
+  const { isAuthenticated, login, logout } = useAuth()
+
+  const [identifier, setIdentifier] = useState('')
+  const [password, setPassword] = useState('')
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [isLoading, setIsLoading] = useState(false)
+
+  const onSubmit = async (event: FormEvent<HTMLFormElement>) => {
+    event.preventDefault()
+    setErrorMessage(null)
+    setIsLoading(true)
+
+    try {
+      await login(identifier, password)
+      navigate(redirectPath)
+    } catch {
+      setErrorMessage('Authentication failed. Please check credentials.')
+      setIsLoading(false)
+      return
+    }
+
+    setIsLoading(false)
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-6 px-6 py-10">
+      <header className="space-y-2">
+        <h1 className="text-2xl font-bold tracking-tight">Login</h1>
+        <p className="text-sm text-muted-foreground">
+          Login to unlock creating, editing, deleting, and image uploads.
+        </p>
+      </header>
+
+      <section className="rounded-lg border bg-card p-4 text-card-foreground">
+        {isAuthenticated ? (
+          <div className="space-y-3">
+            <p className="text-sm text-muted-foreground">You are authenticated.</p>
+            <div className="flex gap-2">
+              <Button type="button" onClick={() => navigate('/recipes')}>
+                Back to recipes
+              </Button>
+              <Button type="button" variant="outline" onClick={logout}>
+                Logout
+              </Button>
+            </div>
+          </div>
+        ) : (
+          <form onSubmit={onSubmit} className="space-y-3">
+            <Input
+              value={identifier}
+              onChange={(event) => setIdentifier(event.target.value)}
+              placeholder="Email or username"
+              autoComplete="username"
+            />
+            <Input
+              type="password"
+              value={password}
+              onChange={(event) => setPassword(event.target.value)}
+              placeholder="Password"
+              autoComplete="current-password"
+            />
+
+            {errorMessage ? (
+              <p className="text-xs text-red-600">{errorMessage}</p>
+            ) : null}
+
+            <Button type="submit" disabled={isLoading}>
+              {isLoading ? 'Logging in...' : 'Login'}
+            </Button>
+          </form>
+        )}
+      </section>
+    </main>
+  )
+}

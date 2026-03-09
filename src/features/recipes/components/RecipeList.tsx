@@ -26,9 +26,10 @@ function formatRating(rating?: number): string {
 
 type RecipeListProps = {
   recipes: Recipe[]
+  canManage?: boolean
 }
 
-export function RecipeList({ recipes }: RecipeListProps) {
+export function RecipeList({ recipes, canManage = false }: RecipeListProps) {
   if (!recipes.length) {
     return (
       <Card>
@@ -98,12 +99,14 @@ export function RecipeList({ recipes }: RecipeListProps) {
               >
                 Open
               </Link>
-              <Link
-                to={`/recipes/${recipe.id}/edit`}
-                className="inline-flex h-9 flex-1 items-center justify-center rounded-md border border-input px-4 text-sm font-medium"
-              >
-                Edit
-              </Link>
+              {canManage ? (
+                <Link
+                  to={`/recipes/${recipe.id}/edit`}
+                  className="inline-flex h-9 flex-1 items-center justify-center rounded-md border border-input px-4 text-sm font-medium"
+                >
+                  Edit
+                </Link>
+              ) : null}
             </div>
           </CardContent>
         </Card>

@@ -1,5 +1,6 @@
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
+import { useAuth } from '@/features/auth/useAuth'
 import { useDeleteRecipe, useRecipe } from '@/features/recipes/hooks'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -12,6 +13,7 @@ import {
 export function RecipeDetailPage() {
   const { recipeId } = useParams()
   const navigate = useNavigate()
+  const { isAuthenticated } = useAuth()
 
   const recipeQuery = useRecipe(recipeId ?? '')
   const deleteRecipeMutation = useDeleteRecipe()
@@ -109,19 +111,23 @@ export function RecipeDetailPage() {
           </div>
 
           <div className="flex gap-2">
-            <Button onClick={() => navigate(`/recipes/${recipe.id}/edit`)}>
-              Edit
-            </Button>
             <Button variant="outline" onClick={() => navigate('/recipes')}>
               Back
             </Button>
-            <Button
-              variant="outline"
-              onClick={onDelete}
-              disabled={deleteRecipeMutation.isPending}
-            >
-              Delete
-            </Button>
+            {isAuthenticated ? (
+              <>
+                <Button onClick={() => navigate(`/recipes/${recipe.id}/edit`)}>
+                  Edit
+                </Button>
+                <Button
+                  variant="outline"
+                  onClick={onDelete}
+                  disabled={deleteRecipeMutation.isPending}
+                >
+                  Delete
+                </Button>
+              </>
+            ) : null}
           </div>
         </CardContent>
       </Card>
