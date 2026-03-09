@@ -168,8 +168,6 @@ export function RecipesPage() {
         </section> */}
 
         <section className="space-y-3">
-          <h3 className="text-base font-semibold">Recipes</h3>
-
           <div className="space-y-3 rounded-xl border border-border/80 bg-card p-4 text-card-foreground">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <Input
