@@ -72,7 +72,7 @@ export function RecipesPage() {
           <div>
             <p className="text-xs text-muted-foreground">Lets Eat</p>
             <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
-              Meal Explorer
+              Meals
             </h1>
           </div>
           <div className="flex items-center gap-2">
@@ -96,7 +96,7 @@ export function RecipesPage() {
                   to="/recipes/new"
                   className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
                 >
-                  New Meal
+                  Add
                 </Link>
                 <Button type="button" variant="outline" onClick={logout}>
                   Logout
@@ -126,7 +126,7 @@ export function RecipesPage() {
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 pb-24 sm:px-6 sm:py-8">
-        <section className="rounded-xl border border-primary/20 bg-card p-4 text-card-foreground sm:p-5">
+        {/*  <section className="rounded-xl border border-primary/20 bg-card p-4 text-card-foreground sm:p-5">
           <h2 className="text-lg font-semibold">
             What appears on each meal card
           </h2>
@@ -140,7 +140,7 @@ export function RecipesPage() {
               images.
             </p>
           ) : null}
-        </section>
+        </section> */}
 
         <section className="space-y-3">
           <h3 className="text-base font-semibold">Recipes</h3>
