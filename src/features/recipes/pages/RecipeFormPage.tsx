@@ -25,7 +25,69 @@ const recipeSchema = z.object({
 
 type RecipeFormData = z.infer<typeof recipeSchema>
 
-const MAX_IMAGE_FILE_SIZE_BYTES = 5 * 1024 * 1024
+const TARGET_IMAGE_SIZE_BYTES = 1 * 1024 * 1024 // 1MB
+const MAX_IMAGE_WIDTH = 800
+const MAX_IMAGE_HEIGHT = 600
+
+async function compressImage(file: File): Promise<File> {
+  return new Promise((resolve, reject) => {
+    const img = new Image()
+    const objectUrl = URL.createObjectURL(file)
+
+    img.onload = () => {
+      URL.revokeObjectURL(objectUrl)
+
+      let { width, height } = img
+      const widthRatio = width / MAX_IMAGE_WIDTH
+      const heightRatio = height / MAX_IMAGE_HEIGHT
+      if (widthRatio > 1 || heightRatio > 1) {
+        const scale = Math.max(widthRatio, heightRatio)
+        width = Math.round(width / scale)
+        height = Math.round(height / scale)
+      }
+
+      const canvas = document.createElement('canvas')
+      canvas.width = width
+      canvas.height = height
+      const ctx = canvas.getContext('2d')
+      if (!ctx) {
+        reject(new Error('Canvas not supported'))
+        return
+      }
+      ctx.drawImage(img, 0, 0, width, height)
+
+      // Reduce quality until under target size
+      let quality = 0.85
+      const tryCompress = () => {
+        canvas.toBlob(
+          (blob) => {
+            if (!blob) {
+              reject(new Error('Compression failed'))
+              return
+            }
+            if (blob.size <= TARGET_IMAGE_SIZE_BYTES || quality <= 0.1) {
+              const compressedName = file.name.replace(/\.[^.]+$/, '.jpg')
+              resolve(new File([blob], compressedName, { type: 'image/jpeg' }))
+            } else {
+              quality = Math.max(quality - 0.1, 0.1)
+              tryCompress()
+            }
+          },
+          'image/jpeg',
+          quality,
+        )
+      }
+      tryCompress()
+    }
+
+    img.onerror = () => {
+      URL.revokeObjectURL(objectUrl)
+      reject(new Error('Failed to load image'))
+    }
+
+    img.src = objectUrl
+  })
+}
 
 export function RecipeFormPage() {
   const { recipeId } = useParams()
@@ -39,6 +101,7 @@ export function RecipeFormPage() {
   const [localImagePreviewUrl, setLocalImagePreviewUrl] = useState<string>('')
   const [isImageMarkedForRemoval, setIsImageMarkedForRemoval] = useState(false)
   const [imageUploadError, setImageUploadError] = useState<string | null>(null)
+  const [isCompressingImage, setIsCompressingImage] = useState(false)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
   const [uploadProgressPercent, setUploadProgressPercent] = useState(0)
 
@@ -85,20 +148,13 @@ export function RecipeFormPage() {
     localImagePreviewUrl ||
     (isImageMarkedForRemoval ? '' : recipeQuery.data?.imageUrl || '')
 
-  const onImageFileChange = (event: ChangeEvent<HTMLInputElement>) => {
+  const onImageFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
     const file = event.target.files?.[0] ?? null
 
-    if (!file) {
-      return
-    }
+    if (!file) return
 
     if (!file.type.startsWith('image/')) {
       setImageUploadError('Please choose an image file (jpg, png, webp, etc).')
-      return
-    }
-
-    if (file.size > MAX_IMAGE_FILE_SIZE_BYTES) {
-      setImageUploadError('Image is too large. Max allowed size is 5MB.')
       return
     }
 
@@ -106,10 +162,19 @@ export function RecipeFormPage() {
       URL.revokeObjectURL(localImagePreviewUrl)
     }
 
-    setSelectedImageFile(file)
-    setIsImageMarkedForRemoval(false)
     setImageUploadError(null)
-    setLocalImagePreviewUrl(URL.createObjectURL(file))
+    setIsCompressingImage(true)
+
+    try {
+      const compressed = await compressImage(file)
+      setSelectedImageFile(compressed)
+      setIsImageMarkedForRemoval(false)
+      setLocalImagePreviewUrl(URL.createObjectURL(compressed))
+    } catch {
+      setImageUploadError('Failed to process image. Please try another file.')
+    } finally {
+      setIsCompressingImage(false)
+    }
   }
 
   const onRemoveImage = () => {
@@ -284,7 +349,12 @@ export function RecipeFormPage() {
           </div>
 
           <div className="space-y-1">
-            <Input type="file" accept="image/*" onChange={onImageFileChange} />
+            <Input
+              type="file"
+              accept="image/*"
+              disabled={isCompressingImage}
+              onChange={onImageFileChange}
+            />
             {imageUploadError ? (
               <p className="text-xs text-red-600">{imageUploadError}</p>
             ) : (
@@ -294,7 +364,8 @@ export function RecipeFormPage() {
               </p>
             )}
             {(imagePreviewUrl || recipeQuery.data?.imageUrl) &&
-            !isUploadingImage ? (
+            !isUploadingImage &&
+            !isCompressingImage ? (
               <Button type="button" variant="outline" onClick={onRemoveImage}>
                 Remove image
               </Button>
@@ -302,6 +373,11 @@ export function RecipeFormPage() {
             {isImageMarkedForRemoval ? (
               <p className="text-xs text-muted-foreground">
                 Image will be removed when you save changes.
+              </p>
+            ) : null}
+            {isCompressingImage ? (
+              <p className="text-xs text-muted-foreground">
+                Compressing image...
               </p>
             ) : null}
             {isUploadingImage ? (
@@ -334,14 +410,17 @@ export function RecipeFormPage() {
               disabled={
                 createRecipeMutation.isPending ||
                 updateRecipeMutation.isPending ||
+                isCompressingImage ||
                 isUploadingImage
               }
             >
-              {isUploadingImage
-                ? 'Uploading image...'
-                : isEditMode
-                  ? 'Save changes'
-                  : 'Create recipe'}
+              {isCompressingImage
+                ? 'Compressing image...'
+                : isUploadingImage
+                  ? 'Uploading image...'
+                  : isEditMode
+                    ? 'Save changes'
+                    : 'Create recipe'}
             </Button>
             <Button
               type="button"
