@@ -13,6 +13,7 @@ import {
 } from '@/features/recipes/hooks'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+import { compressImage } from '@/shared/lib/compressImage'
 
 const recipeSchema = z.object({
   name: z.string().min(3, 'Name must be at least 3 characters'),
@@ -24,70 +25,6 @@ const recipeSchema = z.object({
 })
 
 type RecipeFormData = z.infer<typeof recipeSchema>
-
-const TARGET_IMAGE_SIZE_BYTES = 1 * 1024 * 1024 // 1MB
-const MAX_IMAGE_WIDTH = 800
-const MAX_IMAGE_HEIGHT = 600
-
-async function compressImage(file: File): Promise<File> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    const objectUrl = URL.createObjectURL(file)
-
-    img.onload = () => {
-      URL.revokeObjectURL(objectUrl)
-
-      let { width, height } = img
-      const widthRatio = width / MAX_IMAGE_WIDTH
-      const heightRatio = height / MAX_IMAGE_HEIGHT
-      if (widthRatio > 1 || heightRatio > 1) {
-        const scale = Math.max(widthRatio, heightRatio)
-        width = Math.round(width / scale)
-        height = Math.round(height / scale)
-      }
-
-      const canvas = document.createElement('canvas')
-      canvas.width = width
-      canvas.height = height
-      const ctx = canvas.getContext('2d')
-      if (!ctx) {
-        reject(new Error('Canvas not supported'))
-        return
-      }
-      ctx.drawImage(img, 0, 0, width, height)
-
-      // Reduce quality until under target size
-      let quality = 0.85
-      const tryCompress = () => {
-        canvas.toBlob(
-          (blob) => {
-            if (!blob) {
-              reject(new Error('Compression failed'))
-              return
-            }
-            if (blob.size <= TARGET_IMAGE_SIZE_BYTES || quality <= 0.1) {
-              const compressedName = file.name.replace(/\.[^.]+$/, '.jpg')
-              resolve(new File([blob], compressedName, { type: 'image/jpeg' }))
-            } else {
-              quality = Math.max(quality - 0.1, 0.1)
-              tryCompress()
-            }
-          },
-          'image/jpeg',
-          quality,
-        )
-      }
-      tryCompress()
-    }
-
-    img.onerror = () => {
-      URL.revokeObjectURL(objectUrl)
-      reject(new Error('Failed to load image'))
-    }
-
-    img.src = objectUrl
-  })
-}
 
 export function RecipeFormPage() {
   const { recipeId } = useParams()

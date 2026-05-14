@@ -1,0 +1,270 @@
+import { zodResolver } from '@hookform/resolvers/zod'
+import { useEffect } from 'react'
+import { useForm } from 'react-hook-form'
+import { Link, useNavigate, useParams } from 'react-router-dom'
+import { z } from 'zod'
+
+import {
+  useCreatePlace,
+  usePlace,
+  useUpdatePlace,
+} from '@/features/places/hooks'
+import { Button } from '@/shared/components/ui/button'
+import { Input } from '@/shared/components/ui/input'
+
+const placeSchema = z.object({
+  name: z.string().min(2, 'Name must be at least 2 characters'),
+  address: z.string().optional(),
+  city: z.string().optional(),
+  country: z.string().optional(),
+  latitude: z.string().min(1, 'Latitude is required'),
+  longitude: z.string().min(1, 'Longitude is required'),
+  googlePlaceId: z.string().optional(),
+  tags: z.string().optional(),
+  rating: z.string().optional(),
+  description: z.string().optional(),
+  priceLevel: z.string().optional(),
+  visitedAt: z.string().optional(),
+})
+
+type PlaceFormData = z.infer<typeof placeSchema>
+
+function parseOptionalNumber(value?: string): number | undefined {
+  if (!value?.trim()) return undefined
+  const next = Number(value)
+  return Number.isFinite(next) ? next : undefined
+}
+
+export function PlaceFormPage() {
+  const { placeId } = useParams()
+  const isEditMode = Boolean(placeId)
+  const navigate = useNavigate()
+
+  const placeQuery = usePlace(placeId ?? '')
+  const createPlaceMutation = useCreatePlace()
+  const updatePlaceMutation = useUpdatePlace(placeId ?? '')
+
+  const form = useForm<PlaceFormData>({
+    resolver: zodResolver(placeSchema),
+    defaultValues: {
+      name: '',
+      address: '',
+      city: '',
+      country: '',
+      latitude: '',
+      longitude: '',
+      googlePlaceId: '',
+      tags: '',
+      rating: '',
+      description: '',
+      priceLevel: '',
+      visitedAt: '',
+    },
+  })
+
+  useEffect(() => {
+    if (isEditMode && placeQuery.data) {
+      const p = placeQuery.data
+      form.reset({
+        name: p.name,
+        address: p.address ?? '',
+        city: p.city ?? '',
+        country: p.country ?? '',
+        latitude: String(p.latitude),
+        longitude: String(p.longitude),
+        googlePlaceId: p.googlePlaceId ?? '',
+        tags: p.tags.join(', '),
+        rating: p.rating ? String(p.rating) : '',
+        description: p.description ?? '',
+        priceLevel: p.priceLevel ? String(p.priceLevel) : '',
+        visitedAt: p.visitedAt ?? '',
+      })
+    }
+  }, [form, isEditMode, placeQuery.data])
+
+  const onSubmit = async (values: PlaceFormData) => {
+    const latitude = Number(values.latitude)
+    const longitude = Number(values.longitude)
+
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
+      form.setError('latitude', { message: 'Invalid coordinates' })
+      return
+    }
+
+    const payload = {
+      name: values.name,
+      address: values.address?.trim() || undefined,
+      city: values.city?.trim() || undefined,
+      country: values.country?.trim() || undefined,
+      latitude,
+      longitude,
+      googlePlaceId: values.googlePlaceId?.trim() || undefined,
+      tags: values.tags
+        ? values.tags
+            .split(',')
+            .map((tag) => tag.trim())
+            .filter(Boolean)
+        : [],
+      rating: parseOptionalNumber(values.rating) ?? 0,
+      description: values.description?.trim() || undefined,
+      priceLevel: parseOptionalNumber(values.priceLevel),
+      visitedAt: values.visitedAt?.trim() || undefined,
+    }
+
+    if (isEditMode && placeId) {
+      await updatePlaceMutation.mutateAsync(payload)
+      navigate(`/places/${placeId}`)
+      return
+    }
+
+    const createdPlace = await createPlaceMutation.mutateAsync(payload)
+    navigate(`/places/${createdPlace.id}`)
+  }
+
+  if (isEditMode && placeQuery.isLoading) {
+    return (
+      <p className="mx-auto mt-10 max-w-3xl px-6 text-sm text-muted-foreground">
+        Loading...
+      </p>
+    )
+  }
+
+  if (isEditMode && placeQuery.isError) {
+    return (
+      <div className="mx-auto mt-10 max-w-3xl space-y-3 px-6">
+        <p className="text-sm text-red-600">Could not load place.</p>
+        <Link to="/places" className="text-sm text-primary underline">
+          Back to places
+        </Link>
+      </div>
+    )
+  }
+
+  return (
+    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-6 py-10">
+      <header className="space-y-2">
+        <h1 className="text-2xl font-bold tracking-tight">
+          {isEditMode ? 'Edit place' : 'Add place'}
+        </h1>
+        <p className="text-sm text-muted-foreground">
+          {isEditMode
+            ? 'Update place details.'
+            : 'Add a new place to your list. Google Places search & photo upload come next.'}
+        </p>
+      </header>
+
+      <section className="rounded-lg border bg-card p-4 text-card-foreground">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
+          <div className="space-y-1">
+            <Input placeholder="Place name" {...form.register('name')} />
+            {form.formState.errors.name ? (
+              <p className="text-xs text-red-600">
+                {form.formState.errors.name.message}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="space-y-1">
+            <Input placeholder="Address" {...form.register('address')} />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <Input placeholder="City" {...form.register('city')} />
+            <Input placeholder="Country" {...form.register('country')} />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="space-y-1">
+              <Input
+                placeholder="Latitude"
+                inputMode="decimal"
+                {...form.register('latitude')}
+              />
+              {form.formState.errors.latitude ? (
+                <p className="text-xs text-red-600">
+                  {form.formState.errors.latitude.message}
+                </p>
+              ) : null}
+            </div>
+            <div className="space-y-1">
+              <Input
+                placeholder="Longitude"
+                inputMode="decimal"
+                {...form.register('longitude')}
+              />
+              {form.formState.errors.longitude ? (
+                <p className="text-xs text-red-600">
+                  {form.formState.errors.longitude.message}
+                </p>
+              ) : null}
+            </div>
+          </div>
+
+          <div className="space-y-1">
+            <Input
+              placeholder="Google Place ID (optional)"
+              {...form.register('googlePlaceId')}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <Input
+              placeholder="Tags (comma separated)"
+              {...form.register('tags')}
+            />
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-3">
+            <Input
+              type="number"
+              step="0.1"
+              min={0}
+              max={5}
+              placeholder="Rating (0-5)"
+              {...form.register('rating')}
+            />
+            <Input
+              type="number"
+              min={1}
+              max={4}
+              placeholder="Price level (1-4)"
+              {...form.register('priceLevel')}
+            />
+            <Input
+              type="date"
+              placeholder="Visited at"
+              {...form.register('visitedAt')}
+            />
+          </div>
+
+          <div className="space-y-1">
+            <textarea
+              placeholder="Your review"
+              rows={4}
+              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+              {...form.register('description')}
+            />
+          </div>
+
+          <div className="flex gap-2">
+            <Button
+              type="submit"
+              disabled={
+                createPlaceMutation.isPending || updatePlaceMutation.isPending
+              }
+            >
+              {isEditMode ? 'Save changes' : 'Add place'}
+            </Button>
+            <Button
+              type="button"
+              variant="outline"
+              onClick={() => navigate('/places')}
+            >
+              Cancel
+            </Button>
+          </div>
+        </form>
+      </section>
+    </main>
+  )
+}

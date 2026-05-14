@@ -2,6 +2,9 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { AuthPage } from '@/features/auth/pages/AuthPage'
+import { PlaceDetailPage } from '@/features/places/pages/PlaceDetailPage'
+import { PlaceFormPage } from '@/features/places/pages/PlaceFormPage'
+import { PlacesPage } from '@/features/places/pages/PlacesPage'
 import { RecipeDetailPage } from '@/features/recipes/pages/RecipeDetailPage'
 import { RecipeFormPage } from '@/features/recipes/pages/RecipeFormPage'
 import { RecipesPage } from '@/features/recipes/pages/RecipesPage'
@@ -26,6 +29,24 @@ export function AppRouter() {
         element={
           <RequireAuth>
             <RecipeFormPage />
+          </RequireAuth>
+        }
+      />
+      <Route path="/places" element={<PlacesPage />} />
+      <Route
+        path="/places/new"
+        element={
+          <RequireAuth>
+            <PlaceFormPage />
+          </RequireAuth>
+        }
+      />
+      <Route path="/places/:placeId" element={<PlaceDetailPage />} />
+      <Route
+        path="/places/:placeId/edit"
+        element={
+          <RequireAuth>
+            <PlaceFormPage />
           </RequireAuth>
         }
       />

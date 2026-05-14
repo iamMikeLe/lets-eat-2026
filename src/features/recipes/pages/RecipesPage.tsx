@@ -10,6 +10,7 @@ import {
 } from '@/features/recipes/hooks'
 import { RecipeList } from '@/features/recipes/components/RecipeList'
 import type { Recipe } from '@/features/recipes/types'
+import { AppNavBottom, AppNavTabs } from '@/shared/components/AppNav'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import {
@@ -138,17 +139,7 @@ export function RecipesPage() {
             )}
           </div>
         </div>
-        <div className="mx-auto hidden w-full max-w-5xl items-center gap-2 px-4 pb-3 sm:flex sm:px-6">
-          <Link
-            to="/recipes"
-            className="inline-flex h-8 items-center justify-center rounded-md bg-muted px-3 text-xs font-medium"
-          >
-            Recipes
-          </Link>
-          <span className="inline-flex h-8 items-center justify-center rounded-md border border-input px-3 text-xs font-medium text-muted-foreground">
-            Places (soon)
-          </span>
-        </div>
+        <AppNavTabs />
       </header>
 
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 pb-24 sm:px-6 sm:py-8">
@@ -273,19 +264,7 @@ export function RecipesPage() {
         </section>
       </main>
 
-      <nav className="fixed bottom-0 left-0 right-0 border-t bg-background/95 backdrop-blur sm:hidden">
-        <div className="mx-auto grid max-w-5xl grid-cols-2 gap-2 px-4 py-2">
-          <Link
-            to="/recipes"
-            className="inline-flex h-10 items-center justify-center rounded-md bg-muted text-sm font-medium"
-          >
-            Recipes
-          </Link>
-          <span className="inline-flex h-10 items-center justify-center rounded-md border border-input text-sm font-medium text-muted-foreground">
-            Places (soon)
-          </span>
-        </div>
-      </nav>
+      <AppNavBottom />
     </div>
   )
 }
