@@ -1,9 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect } from 'react'
+import type { ChangeEvent } from 'react'
+import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 
+import { deletePlaceImageByUrl, uploadPlaceImage } from '@/features/places/api'
 import {
   useCreatePlace,
   usePlace,
@@ -11,15 +13,13 @@ import {
 } from '@/features/places/hooks'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+import { compressImage } from '@/shared/lib/compressImage'
 
 const placeSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   address: z.string().optional(),
   city: z.string().optional(),
   country: z.string().optional(),
-  latitude: z.string().min(1, 'Latitude is required'),
-  longitude: z.string().min(1, 'Longitude is required'),
-  googlePlaceId: z.string().optional(),
   tags: z.string().optional(),
   rating: z.string().optional(),
   description: z.string().optional(),
@@ -44,6 +44,14 @@ export function PlaceFormPage() {
   const createPlaceMutation = useCreatePlace()
   const updatePlaceMutation = useUpdatePlace(placeId ?? '')
 
+  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null)
+  const [localImagePreviewUrl, setLocalImagePreviewUrl] = useState<string>('')
+  const [isImageMarkedForRemoval, setIsImageMarkedForRemoval] = useState(false)
+  const [imageUploadError, setImageUploadError] = useState<string | null>(null)
+  const [isCompressingImage, setIsCompressingImage] = useState(false)
+  const [isUploadingImage, setIsUploadingImage] = useState(false)
+  const [uploadProgressPercent, setUploadProgressPercent] = useState(0)
+
   const form = useForm<PlaceFormData>({
     resolver: zodResolver(placeSchema),
     defaultValues: {
@@ -51,9 +59,6 @@ export function PlaceFormPage() {
       address: '',
       city: '',
       country: '',
-      latitude: '',
-      longitude: '',
-      googlePlaceId: '',
       tags: '',
       rating: '',
       description: '',
@@ -63,6 +68,14 @@ export function PlaceFormPage() {
   })
 
   useEffect(() => {
+    return () => {
+      if (localImagePreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(localImagePreviewUrl)
+      }
+    }
+  }, [localImagePreviewUrl])
+
+  useEffect(() => {
     if (isEditMode && placeQuery.data) {
       const p = placeQuery.data
       form.reset({
@@ -70,9 +83,6 @@ export function PlaceFormPage() {
         address: p.address ?? '',
         city: p.city ?? '',
         country: p.country ?? '',
-        latitude: String(p.latitude),
-        longitude: String(p.longitude),
-        googlePlaceId: p.googlePlaceId ?? '',
         tags: p.tags.join(', '),
         rating: p.rating ? String(p.rating) : '',
         description: p.description ?? '',
@@ -82,13 +92,75 @@ export function PlaceFormPage() {
     }
   }, [form, isEditMode, placeQuery.data])
 
-  const onSubmit = async (values: PlaceFormData) => {
-    const latitude = Number(values.latitude)
-    const longitude = Number(values.longitude)
+  const imagePreviewUrl =
+    localImagePreviewUrl ||
+    (isImageMarkedForRemoval ? '' : placeQuery.data?.coverImageUrl || '')
 
-    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)) {
-      form.setError('latitude', { message: 'Invalid coordinates' })
+  const onImageFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
+    const file = event.target.files?.[0] ?? null
+    if (!file) return
+
+    if (!file.type.startsWith('image/')) {
+      setImageUploadError('Please choose an image file (jpg, png, webp, etc).')
       return
+    }
+
+    if (localImagePreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(localImagePreviewUrl)
+    }
+
+    setImageUploadError(null)
+    setIsCompressingImage(true)
+
+    try {
+      const compressed = await compressImage(file)
+      setSelectedImageFile(compressed)
+      setIsImageMarkedForRemoval(false)
+      setLocalImagePreviewUrl(URL.createObjectURL(compressed))
+    } catch {
+      setImageUploadError('Failed to process image. Please try another file.')
+    } finally {
+      setIsCompressingImage(false)
+    }
+  }
+
+  const onRemoveImage = () => {
+    if (localImagePreviewUrl.startsWith('blob:')) {
+      URL.revokeObjectURL(localImagePreviewUrl)
+    }
+
+    setSelectedImageFile(null)
+    setLocalImagePreviewUrl('')
+    setImageUploadError(null)
+
+    if (placeQuery.data?.coverImageUrl) {
+      setIsImageMarkedForRemoval(true)
+    }
+  }
+
+  const onSubmit = async (values: PlaceFormData) => {
+    const currentImageUrl = placeQuery.data?.coverImageUrl
+    let nextImageUrl: string | null | undefined = isImageMarkedForRemoval
+      ? null
+      : currentImageUrl
+
+    if (selectedImageFile) {
+      setIsUploadingImage(true)
+      setUploadProgressPercent(0)
+      setImageUploadError(null)
+
+      try {
+        nextImageUrl = await uploadPlaceImage(selectedImageFile, (percent) => {
+          setUploadProgressPercent(percent)
+        })
+      } catch {
+        setImageUploadError('Image upload failed. Please try again.')
+        setIsUploadingImage(false)
+        return
+      }
+
+      setIsUploadingImage(false)
+      setUploadProgressPercent(100)
     }
 
     const payload = {
@@ -96,9 +168,6 @@ export function PlaceFormPage() {
       address: values.address?.trim() || undefined,
       city: values.city?.trim() || undefined,
       country: values.country?.trim() || undefined,
-      latitude,
-      longitude,
-      googlePlaceId: values.googlePlaceId?.trim() || undefined,
       tags: values.tags
         ? values.tags
             .split(',')
@@ -109,10 +178,23 @@ export function PlaceFormPage() {
       description: values.description?.trim() || undefined,
       priceLevel: parseOptionalNumber(values.priceLevel),
       visitedAt: values.visitedAt?.trim() || undefined,
+      coverImageUrl: nextImageUrl,
     }
 
     if (isEditMode && placeId) {
       await updatePlaceMutation.mutateAsync(payload)
+
+      if (currentImageUrl && currentImageUrl !== nextImageUrl) {
+        try {
+          await deletePlaceImageByUrl(currentImageUrl)
+        } catch {
+          setImageUploadError(
+            'Place saved, but old image could not be deleted from Media Library.',
+          )
+          return
+        }
+      }
+
       navigate(`/places/${placeId}`)
       return
     }
@@ -147,9 +229,7 @@ export function PlaceFormPage() {
           {isEditMode ? 'Edit place' : 'Add place'}
         </h1>
         <p className="text-sm text-muted-foreground">
-          {isEditMode
-            ? 'Update place details.'
-            : 'Add a new place to your list. Google Places search & photo upload come next.'}
+          {isEditMode ? 'Update place details.' : 'Add a new place.'}
         </p>
       </header>
 
@@ -171,40 +251,6 @@ export function PlaceFormPage() {
           <div className="grid gap-3 sm:grid-cols-2">
             <Input placeholder="City" {...form.register('city')} />
             <Input placeholder="Country" {...form.register('country')} />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <div className="space-y-1">
-              <Input
-                placeholder="Latitude"
-                inputMode="decimal"
-                {...form.register('latitude')}
-              />
-              {form.formState.errors.latitude ? (
-                <p className="text-xs text-red-600">
-                  {form.formState.errors.latitude.message}
-                </p>
-              ) : null}
-            </div>
-            <div className="space-y-1">
-              <Input
-                placeholder="Longitude"
-                inputMode="decimal"
-                {...form.register('longitude')}
-              />
-              {form.formState.errors.longitude ? (
-                <p className="text-xs text-red-600">
-                  {form.formState.errors.longitude.message}
-                </p>
-              ) : null}
-            </div>
-          </div>
-
-          <div className="space-y-1">
-            <Input
-              placeholder="Google Place ID (optional)"
-              {...form.register('googlePlaceId')}
-            />
           </div>
 
           <div className="space-y-1">
@@ -246,14 +292,78 @@ export function PlaceFormPage() {
             />
           </div>
 
+          <div className="space-y-1">
+            <Input
+              type="file"
+              accept="image/*"
+              disabled={isCompressingImage}
+              onChange={onImageFileChange}
+            />
+            {imageUploadError ? (
+              <p className="text-xs text-red-600">{imageUploadError}</p>
+            ) : (
+              <p className="text-xs text-muted-foreground">
+                Cover photo for this place.
+              </p>
+            )}
+            {(imagePreviewUrl || placeQuery.data?.coverImageUrl) &&
+            !isUploadingImage &&
+            !isCompressingImage ? (
+              <Button type="button" variant="outline" onClick={onRemoveImage}>
+                Remove image
+              </Button>
+            ) : null}
+            {isImageMarkedForRemoval ? (
+              <p className="text-xs text-muted-foreground">
+                Image will be removed when you save changes.
+              </p>
+            ) : null}
+            {isCompressingImage ? (
+              <p className="text-xs text-muted-foreground">
+                Compressing image...
+              </p>
+            ) : null}
+            {isUploadingImage ? (
+              <div className="space-y-1">
+                <div className="h-2 w-full overflow-hidden rounded bg-muted">
+                  <div
+                    className="h-full bg-primary transition-all"
+                    style={{ width: `${uploadProgressPercent}%` }}
+                  />
+                </div>
+                <p className="text-xs text-muted-foreground">
+                  Uploading image... {uploadProgressPercent}%
+                </p>
+              </div>
+            ) : null}
+            {imagePreviewUrl ? (
+              <div className="mt-2 aspect-[16/9] w-full overflow-hidden rounded-md border bg-muted">
+                <img
+                  src={imagePreviewUrl}
+                  alt="Place preview"
+                  className="h-full w-full object-cover"
+                />
+              </div>
+            ) : null}
+          </div>
+
           <div className="flex gap-2">
             <Button
               type="submit"
               disabled={
-                createPlaceMutation.isPending || updatePlaceMutation.isPending
+                createPlaceMutation.isPending ||
+                updatePlaceMutation.isPending ||
+                isCompressingImage ||
+                isUploadingImage
               }
             >
-              {isEditMode ? 'Save changes' : 'Add place'}
+              {isCompressingImage
+                ? 'Compressing image...'
+                : isUploadingImage
+                  ? 'Uploading image...'
+                  : isEditMode
+                    ? 'Save changes'
+                    : 'Add place'}
             </Button>
             <Button
               type="button"

@@ -1,7 +1,15 @@
 export type Dish = {
+  id: string
   description: string
   imageUrl?: string
   rating?: number
+}
+
+export type DishPayload = {
+  description: string
+  imageUrl?: string | null
+  rating: number
+  place?: string
 }
 
 export type Place = {
@@ -10,9 +18,6 @@ export type Place = {
   address?: string
   city?: string
   country?: string
-  latitude: number
-  longitude: number
-  googlePlaceId?: string
   tags: string[]
   rating: number
   description?: string
@@ -28,9 +33,6 @@ export type PlacePayload = {
   address?: string
   city?: string
   country?: string
-  latitude: number
-  longitude: number
-  googlePlaceId?: string
   tags?: string[]
   rating?: number
   description?: string

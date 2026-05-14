@@ -6,15 +6,18 @@ import {
 } from '@tanstack/react-query'
 
 import {
+  createDish,
   createPlace,
+  deleteDish,
   deletePlace,
   getPlaceById,
   getPlaces,
   getPlaceTags,
   togglePlaceFavorite,
+  updateDish,
   updatePlace,
 } from './api'
-import type { PlacePayload, PlacesQueryParams } from './types'
+import type { DishPayload, PlacePayload, PlacesQueryParams } from './types'
 
 export const placesQueryKey = ['places'] as const
 export const placeTagsQueryKey = [...placesQueryKey, 'tags'] as const
@@ -121,5 +124,38 @@ export function useTogglePlaceFavorite() {
         }),
       ])
     },
+  })
+}
+
+export function useCreateDish(placeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (payload: DishPayload) => createDish(payload),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: placeQueryKey(placeId) }),
+  })
+}
+
+export function useUpdateDish(placeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: ({
+      id,
+      payload,
+    }: {
+      id: string
+      payload: Partial<DishPayload>
+    }) => updateDish(id, payload),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: placeQueryKey(placeId) }),
+  })
+}
+
+export function useDeleteDish(placeId: string) {
+  const queryClient = useQueryClient()
+  return useMutation({
+    mutationFn: (id: string) => deleteDish(id),
+    onSuccess: () =>
+      queryClient.invalidateQueries({ queryKey: placeQueryKey(placeId) }),
   })
 }

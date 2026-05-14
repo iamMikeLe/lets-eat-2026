@@ -2,6 +2,7 @@ import { MapPin } from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/useAuth'
+import { DishManager } from '@/features/places/components/DishManager'
 import { useDeletePlace, usePlace } from '@/features/places/hooks'
 import { Button } from '@/shared/components/ui/button'
 import {
@@ -117,13 +118,15 @@ export function PlaceDetailPage() {
             </div>
           ) : null}
 
-          {place.placeMeals.length > 0 ? (
+          {isAuthenticated ? (
+            <DishManager placeId={place.id} dishes={place.placeMeals} />
+          ) : place.placeMeals.length > 0 ? (
             <div className="space-y-2">
               <h2 className="text-sm font-semibold">Dishes we tried</h2>
               <div className="grid gap-3 sm:grid-cols-2">
-                {place.placeMeals.map((dish, index) => (
+                {place.placeMeals.map((dish) => (
                   <div
-                    key={`${dish.description}-${index}`}
+                    key={dish.id}
                     className="overflow-hidden rounded-md border"
                   >
                     {dish.imageUrl ? (
