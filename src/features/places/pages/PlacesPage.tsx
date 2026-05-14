@@ -1,6 +1,5 @@
-import { ChevronDown, Moon, Sun } from 'lucide-react'
+import { ChevronDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
-import { Link } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/useAuth'
 import { PlaceList } from '@/features/places/components/PlaceList'
@@ -10,19 +9,13 @@ import {
   useTogglePlaceFavorite,
 } from '@/features/places/hooks'
 import type { Place } from '@/features/places/types'
-import { AppNavBottom, AppNavTabs } from '@/shared/components/AppNav'
+import { AppHeader } from '@/shared/components/AppHeader'
+import { AppNavBottom } from '@/shared/components/AppNav'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
-import {
-  applyTheme,
-  getPreferredTheme,
-  toggleTheme,
-  type ThemeMode,
-} from '@/shared/theme/theme'
 
 export function PlacesPage() {
-  const { isAuthenticated, logout } = useAuth()
-  const [theme, setTheme] = useState<ThemeMode>(() => getPreferredTheme())
+  const { isAuthenticated } = useAuth()
   const [search, setSearch] = useState('')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [isTagsExpanded, setIsTagsExpanded] = useState(false)
@@ -42,10 +35,6 @@ export function PlacesPage() {
   const hasNextPage = placesQuery.hasNextPage
   const isFetchingNextPage = placesQuery.isFetchingNextPage
   const fetchNextPage = placesQuery.fetchNextPage
-
-  useEffect(() => {
-    applyTheme(theme)
-  }, [theme])
 
   useEffect(() => {
     const sentinelElement = loadMoreRef.current
@@ -87,53 +76,7 @@ export function PlacesPage() {
 
   return (
     <div className="min-h-screen bg-gradient-to-b from-secondary/40 via-background to-background">
-      <header className="sticky top-0 z-10 border-b border-border/80 bg-background/95 backdrop-blur">
-        <div className="mx-auto flex w-full max-w-5xl items-center justify-between gap-3 px-4 py-3 sm:px-6">
-          <div>
-            <p className="text-xs text-muted-foreground">Lets Eat</p>
-            <h1 className="text-lg font-semibold tracking-tight sm:text-xl">
-              Places
-            </h1>
-          </div>
-          <div className="flex items-center gap-2">
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() =>
-                setTheme((currentTheme) => toggleTheme(currentTheme))
-              }
-              aria-label={
-                theme === 'dark'
-                  ? 'Switch to light theme'
-                  : 'Switch to dark theme'
-              }
-            >
-              {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}
-            </Button>
-            {isAuthenticated ? (
-              <>
-                <Link
-                  to="/places/new"
-                  className="inline-flex h-9 items-center justify-center rounded-md bg-primary px-4 text-sm font-medium text-primary-foreground hover:opacity-90"
-                >
-                  Add
-                </Link>
-                <Button type="button" variant="outline" onClick={logout}>
-                  Logout
-                </Button>
-              </>
-            ) : (
-              <Link
-                to="/auth"
-                className="inline-flex h-9 items-center justify-center rounded-md border border-input px-4 text-sm font-medium"
-              >
-                Login
-              </Link>
-            )}
-          </div>
-        </div>
-        <AppNavTabs />
-      </header>
+      <AppHeader addHref="/places/new" addLabel="Add place" />
 
       <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 pb-24 sm:px-6 sm:py-8">
         <section className="space-y-3">

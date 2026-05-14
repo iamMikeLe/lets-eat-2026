@@ -1,16 +1,17 @@
-import { MapPin } from 'lucide-react'
+import {
+  ArrowLeft,
+  CalendarDays,
+  MapPin,
+  Pencil,
+  Star,
+  Trash2,
+} from 'lucide-react'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/useAuth'
 import { DishManager } from '@/features/places/components/DishManager'
 import { useDeletePlace, usePlace } from '@/features/places/hooks'
 import { Button } from '@/shared/components/ui/button'
-import {
-  Card,
-  CardContent,
-  CardHeader,
-  CardTitle,
-} from '@/shared/components/ui/card'
 
 export function PlaceDetailPage() {
   const { placeId } = useParams()
@@ -22,6 +23,7 @@ export function PlaceDetailPage() {
 
   const onDelete = async () => {
     if (!placeId) return
+    if (!confirm('Delete this place?')) return
     await deletePlaceMutation.mutateAsync(placeId)
     navigate('/places')
   }
@@ -54,125 +56,158 @@ export function PlaceDetailPage() {
   }
 
   const place = placeQuery.data
+  const locationLine =
+    place.address || [place.city, place.country].filter(Boolean).join(', ')
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
-      <div>
-        <Link to="/places" className="text-sm text-primary underline">
-          Back to places
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 py-6 pb-24 sm:px-6 sm:py-8">
+      <div className="flex items-center justify-between">
+        <Link
+          to="/places"
+          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-border/60 bg-card px-3 text-xs font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+        >
+          <ArrowLeft size={14} />
+          Places
         </Link>
+
+        {isAuthenticated ? (
+          <div className="flex items-center gap-2">
+            <Link
+              to={`/places/${place.id}/edit`}
+              className="inline-flex h-9 items-center gap-1.5 rounded-md border border-input bg-background px-3 text-sm font-medium hover:bg-muted"
+            >
+              <Pencil size={14} />
+              <span className="hidden sm:inline">Edit</span>
+            </Link>
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              className="h-9 gap-1.5 px-3 text-red-600 hover:bg-red-50 hover:text-red-700 dark:hover:bg-red-950/50"
+              onClick={onDelete}
+              disabled={deletePlaceMutation.isPending}
+              aria-label="Delete place"
+            >
+              <Trash2 size={14} />
+              <span className="hidden sm:inline">
+                {deletePlaceMutation.isPending ? 'Deleting...' : 'Delete'}
+              </span>
+            </Button>
+          </div>
+        ) : null}
       </div>
 
-      {place.coverImageUrl ? (
-        <div className="aspect-[16/9] w-full overflow-hidden rounded-lg border bg-muted">
-          <img
-            src={place.coverImageUrl}
-            alt={place.name}
-            className="h-full w-full object-cover"
-          />
+      <div className="overflow-hidden rounded-xl border border-border/60 bg-card text-card-foreground shadow-sm">
+        <div className="relative aspect-[16/9] w-full bg-muted">
+          {place.coverImageUrl ? (
+            <img
+              src={place.coverImageUrl}
+              alt={place.name}
+              className="h-full w-full object-cover"
+            />
+          ) : (
+            <div className="flex h-full w-full items-center justify-center text-muted-foreground">
+              <MapPin size={36} />
+            </div>
+          )}
         </div>
-      ) : null}
 
-      <Card>
-        <CardHeader className="space-y-2">
-          <CardTitle className="text-2xl">{place.name}</CardTitle>
-          {place.address ? (
-            <p className="inline-flex items-center gap-1 text-sm text-muted-foreground">
-              <MapPin size={14} />
-              {place.address}
-            </p>
-          ) : null}
-          <div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">
-            <span className="rounded-md bg-muted px-2 py-1">
-              {place.rating.toFixed(1)} ★
-            </span>
+        <div className="space-y-4 p-5 sm:p-6">
+          <div className="space-y-2">
+            <h1 className="text-2xl font-bold tracking-tight sm:text-3xl">
+              {place.name}
+            </h1>
+            {locationLine ? (
+              <p className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                <MapPin size={14} />
+                {locationLine}
+              </p>
+            ) : null}
+          </div>
+
+          <div className="flex flex-wrap items-center gap-2 text-xs">
+            {place.rating > 0 ? (
+              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium">
+                <Star size={12} />
+                {place.rating.toFixed(1)}
+              </span>
+            ) : null}
             {place.priceLevel ? (
-              <span className="rounded-md bg-muted px-2 py-1">
+              <span className="inline-flex items-center rounded-full bg-muted px-2.5 py-1 font-medium">
                 {'$'.repeat(place.priceLevel)}
               </span>
             ) : null}
             {place.visitedAt ? (
-              <span className="rounded-md bg-muted px-2 py-1">
-                Visited {place.visitedAt}
+              <span className="inline-flex items-center gap-1 rounded-full bg-muted px-2.5 py-1 font-medium text-muted-foreground">
+                <CalendarDays size={12} />
+                {place.visitedAt}
               </span>
             ) : null}
           </div>
-          <div className="flex flex-wrap gap-2">
-            {place.tags.map((tag) => (
-              <span
-                key={tag}
-                className="rounded-md border border-input px-2 py-1 text-xs text-muted-foreground"
-              >
-                {tag}
-              </span>
-            ))}
-          </div>
-        </CardHeader>
-        <CardContent className="space-y-4">
+
+          {place.tags.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {place.tags.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded-full bg-muted px-2.5 py-0.5 text-xs font-medium text-muted-foreground"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
+          ) : null}
+
           {place.description ? (
-            <div className="space-y-1">
-              <h2 className="text-sm font-semibold">Our review</h2>
-              <p className="whitespace-pre-line text-sm text-muted-foreground">
+            <div className="space-y-1.5">
+              <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+                Our review
+              </h2>
+              <p className="whitespace-pre-line text-sm leading-relaxed">
                 {place.description}
               </p>
             </div>
           ) : null}
+        </div>
+      </div>
 
-          {isAuthenticated ? (
-            <DishManager placeId={place.id} dishes={place.placeMeals} />
-          ) : place.placeMeals.length > 0 ? (
-            <div className="space-y-2">
-              <h2 className="text-sm font-semibold">Dishes we tried</h2>
-              <div className="grid gap-3 sm:grid-cols-2">
-                {place.placeMeals.map((dish) => (
-                  <div
-                    key={dish.id}
-                    className="overflow-hidden rounded-md border"
-                  >
-                    {dish.imageUrl ? (
-                      <div className="aspect-[4/3] w-full bg-muted">
-                        <img
-                          src={dish.imageUrl}
-                          alt={dish.description}
-                          className="h-full w-full object-cover"
-                          loading="lazy"
-                        />
-                      </div>
-                    ) : null}
-                    <div className="space-y-1 p-3">
-                      <p className="text-sm font-medium">{dish.description}</p>
-                      {typeof dish.rating === 'number' ? (
-                        <p className="text-xs text-muted-foreground">
-                          {dish.rating.toFixed(1)} ★
-                        </p>
-                      ) : null}
-                    </div>
+      {isAuthenticated ? (
+        <DishManager placeId={place.id} dishes={place.placeMeals} />
+      ) : place.placeMeals.length > 0 ? (
+        <section className="space-y-3">
+          <h2 className="text-xs font-semibold uppercase tracking-wider text-muted-foreground">
+            Dishes we tried
+          </h2>
+          <div className="grid gap-3 sm:grid-cols-2">
+            {place.placeMeals.map((dish) => (
+              <div
+                key={dish.id}
+                className="overflow-hidden rounded-xl border border-border/60 bg-card shadow-sm"
+              >
+                {dish.imageUrl ? (
+                  <div className="aspect-[4/3] w-full bg-muted">
+                    <img
+                      src={dish.imageUrl}
+                      alt={dish.description}
+                      className="h-full w-full object-cover"
+                      loading="lazy"
+                    />
                   </div>
-                ))}
+                ) : null}
+                <div className="space-y-1 p-3">
+                  <p className="text-sm font-medium">{dish.description}</p>
+                  {typeof dish.rating === 'number' ? (
+                    <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
+                      <Star size={12} />
+                      {dish.rating.toFixed(1)}
+                    </p>
+                  ) : null}
+                </div>
               </div>
-            </div>
-          ) : null}
-
-          {isAuthenticated ? (
-            <div className="flex gap-2 pt-2">
-              <Link
-                to={`/places/${place.id}/edit`}
-                className="inline-flex h-9 items-center justify-center rounded-md border border-input px-4 text-sm font-medium"
-              >
-                Edit
-              </Link>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onDelete}
-                disabled={deletePlaceMutation.isPending}
-              >
-                {deletePlaceMutation.isPending ? 'Deleting...' : 'Delete'}
-              </Button>
-            </div>
-          ) : null}
-        </CardContent>
-      </Card>
+            ))}
+          </div>
+        </section>
+      ) : null}
     </main>
   )
 }
