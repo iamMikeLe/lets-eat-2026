@@ -1,13 +1,8 @@
-import { Clock, Heart, Pencil, Users, UtensilsCrossed } from 'lucide-react'
+import { Heart, Pencil, UtensilsCrossed } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import type { Recipe } from '@/features/recipes/types'
 import { Card, CardContent } from '@/shared/components/ui/card'
-
-function formatMinutes(minutes?: number): string {
-  if (!minutes) return '—'
-  return `${minutes}m`
-}
 
 type RecipeListProps = {
   recipes: Recipe[]
@@ -103,24 +98,6 @@ export function RecipeList({
             <h3 className="line-clamp-1 text-base font-semibold tracking-tight">
               {recipe.name}
             </h3>
-
-            {recipe.description ? (
-              <p className="line-clamp-2 text-xs text-muted-foreground">
-                {recipe.description}
-              </p>
-            ) : null}
-
-            <div className="mt-auto flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
-              <span className="inline-flex items-center gap-1">
-                <Clock size={12} /> {formatMinutes(recipe.prepTime)} prep
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Clock size={12} /> {formatMinutes(recipe.cookTime)} cook
-              </span>
-              <span className="inline-flex items-center gap-1">
-                <Users size={12} /> {recipe.servings ?? '—'}
-              </span>
-            </div>
 
             {recipe.tags.length > 0 ? (
               <div className="flex flex-wrap gap-1.5">

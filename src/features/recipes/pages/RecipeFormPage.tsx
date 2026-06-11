@@ -17,7 +17,7 @@ import { compressImage } from '@/shared/lib/compressImage'
 
 const recipeSchema = z.object({
   name: z.string().min(3, 'Name must be at least 3 characters'),
-  description: z.string().min(5, 'Description must be at least 5 characters'),
+  description: z.string().optional(),
   tags: z.string().optional(),
   prepTime: z.string().optional(),
   cookTime: z.string().optional(),
@@ -167,7 +167,7 @@ export function RecipeFormPage() {
 
     const payload = {
       name: values.name,
-      description: values.description,
+      description: values.description?.trim() ? values.description : undefined,
       tags: values.tags
         ? values.tags
             .split(',')
