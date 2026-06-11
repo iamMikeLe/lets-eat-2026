@@ -1,4 +1,4 @@
-import { ChevronDown } from 'lucide-react'
+import { ChevronDown, FileDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useAuth } from '@/features/auth/useAuth'
@@ -19,6 +19,7 @@ export function RecipesPage() {
   const [search, setSearch] = useState('')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [isTagsExpanded, setIsTagsExpanded] = useState(false)
+  const [isExportingPdf, setIsExportingPdf] = useState(false)
   const pageSize = 6
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
 
@@ -81,6 +82,20 @@ export function RecipesPage() {
     })
   }
 
+  const onExportPdf = async () => {
+    try {
+      setIsExportingPdf(true)
+      const { exportRecipesToPdf, fetchAllRecipes } =
+        await import('@/features/recipes/pdf')
+      const allRecipes = await fetchAllRecipes()
+      await exportRecipesToPdf(allRecipes)
+    } catch (error) {
+      console.error('Failed to export recipes to PDF', error)
+    } finally {
+      setIsExportingPdf(false)
+    }
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-b from-secondary/40 via-background to-background">
       <AppHeader addHref="/recipes/new" addLabel="Add recipe" />
@@ -114,6 +129,18 @@ export function RecipesPage() {
               />
               <Button type="button" variant="outline" onClick={clearFilters}>
                 Clear
+              </Button>
+              <Button
+                type="button"
+                variant="outline"
+                onClick={onExportPdf}
+                disabled={isExportingPdf}
+                aria-label="Export all recipes to PDF"
+              >
+                <FileDown size={16} />
+                <span className="ml-1.5">
+                  {isExportingPdf ? 'Exporting...' : 'Export PDF'}
+                </span>
               </Button>
             </div>
 
