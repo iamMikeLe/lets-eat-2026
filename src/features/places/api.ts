@@ -267,6 +267,22 @@ export async function getPlaces(
   }
 }
 
+export async function getAllPlaces(): Promise<Place[]> {
+  const pageSize = 100
+  let page = 1
+  let pageCount = 1
+  const all: Place[] = []
+
+  while (page <= pageCount) {
+    const response = await getPlaces({ page, pageSize })
+    all.push(...response.data)
+    pageCount = response.meta.pagination.pageCount
+    page += 1
+  }
+
+  return all
+}
+
 export async function getPlaceTags(): Promise<string[]> {
   const pageSize = 100
   let page = 1

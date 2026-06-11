@@ -20,6 +20,7 @@ type NavTab = {
 
 const tabs: NavTab[] = [
   { to: '/recipes', label: 'Recipes', matchPrefix: '/recipes' },
+  { to: '/foods', label: 'Foods', matchPrefix: '/foods' },
   { to: '/places', label: 'Places', matchPrefix: '/places' },
 ]
 
@@ -84,7 +85,9 @@ export function AppHeader({ addHref, addLabel = 'Add' }: AppHeaderProps) {
             className="h-9 w-9 px-0"
             onClick={() => setTheme((current) => toggleTheme(current))}
             aria-label={
-              theme === 'dark' ? 'Switch to light theme' : 'Switch to dark theme'
+              theme === 'dark'
+                ? 'Switch to light theme'
+                : 'Switch to dark theme'
             }
           >
             {theme === 'dark' ? <Sun size={16} /> : <Moon size={16} />}

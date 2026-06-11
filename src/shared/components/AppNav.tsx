@@ -1,4 +1,4 @@
-import { BookOpen, MapPin } from 'lucide-react'
+import { BookOpen, MapPin, UtensilsCrossed } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
@@ -13,6 +13,12 @@ type NavTab = {
 
 const tabs: NavTab[] = [
   { to: '/recipes', label: 'Recipes', matchPrefix: '/recipes', Icon: BookOpen },
+  {
+    to: '/foods',
+    label: 'Foods',
+    matchPrefix: '/foods',
+    Icon: UtensilsCrossed,
+  },
   { to: '/places', label: 'Places', matchPrefix: '/places', Icon: MapPin },
 ]
 
@@ -25,7 +31,7 @@ export function AppNavBottom() {
 
   return (
     <nav className="fixed bottom-0 left-0 right-0 z-20 border-t border-border/60 bg-background/90 backdrop-blur-md sm:hidden">
-      <div className="mx-auto grid max-w-5xl grid-cols-2 gap-1 px-3 py-2">
+      <div className="mx-auto grid max-w-5xl grid-cols-3 gap-1 px-3 py-2">
         {tabs.map((tab) => {
           const active = isActive(pathname, tab.matchPrefix)
           const { Icon } = tab
