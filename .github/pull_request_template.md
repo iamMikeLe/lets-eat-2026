@@ -1,0 +1,44 @@
+## Summary
+
+- What changed and why (2-5 bullets)
+- Modules touched
+- Migration or breaking-change notes, if any
+- Closes #<issue>
+
+## How to test
+
+Copy-paste commands, run from the repo root, so a reviewer can follow them without looking
+anything up: check out the PR, install, start what the change needs (against temporary data, on a
+free port), then what to open or click.
+
+1. `gh pr checkout <number> && npm ci` - expected: installs cleanly
+2. `<command>` - expected: <result>
+3. Open <URL> and <what to do> - expected: <result>
+   Edge cases: <...>
+   Keyboard and accessibility (UI changes): <...>
+
+## Large files
+
+None. <Or: each code file over 300 lines and why it stays whole.>
+
+## Checklist
+
+### Errors
+
+- [ ] A failure shows the user a clear message
+- [ ] A failure leaves data consistent (no partial writes)
+
+### UI (if the change has one)
+
+- [ ] Works at narrow widths; no overflowing text
+- [ ] Works with the keyboard, with visible focus
+- [ ] Looks right in both the light and the dark theme
+
+### Product
+
+- [ ] Works logged out (read-only) and logged in (manage)
+- [ ] The change survives a reload (data comes back from the API)
+
+## Follow-ups
+
+- <anything deliberately left out>
