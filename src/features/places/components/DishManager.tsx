@@ -1,6 +1,10 @@
 import { useState } from 'react'
 
-import { useCreateDish, useDeleteDish, useUpdateDish } from '@/features/places/hooks'
+import {
+  useCreateDish,
+  useDeleteDish,
+  useUpdateDish,
+} from '@/features/places/hooks'
 import type { Dish } from '@/features/places/types'
 import { Button } from '@/shared/components/ui/button'
 
