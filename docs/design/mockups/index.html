@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Eat with Mike - mockup preview</title>
+    <style>
+      body {
+        margin: 0;
+        padding: 24px;
+        font:
+          16px/1.5 system-ui,
+          sans-serif;
+        background: #e9e4dc;
+        color: #2b2118;
+      }
+      h1 {
+        margin: 0 0 4px;
+        font-size: 1.5rem;
+      }
+      p {
+        margin: 0 0 24px;
+      }
+      .row {
+        display: flex;
+        gap: 24px;
+        align-items: flex-start;
+        margin-bottom: 32px;
+        overflow-x: auto;
+        padding-bottom: 8px;
+      }
+      figure {
+        margin: 0;
+        flex: none;
+      }
+      figcaption {
+        margin-bottom: 8px;
+        font-weight: 700;
+      }
+      iframe {
+        display: block;
+        height: 720px;
+        border: 1px solid #8a7b6a;
+        background: #fff;
+      }
+      .w360 {
+        width: 360px;
+      }
+      .w768 {
+        width: 768px;
+      }
+      .w1280 {
+        width: 1280px;
+      }
+    </style>
+  </head>
+  <body>
+    <h1>Recipe list mockup</h1>
+    <p>
+      Same page at phone, tablet and desktop widths, in light and dark. Scroll
+      inside each frame.
+    </p>
+
+    <div class="row">
+      <figure>
+        <figcaption>360 px, light</figcaption>
+        <iframe class="w360" src="recipes.html" title="360 light"></iframe>
+      </figure>
+      <figure>
+        <figcaption>360 px, dark</figcaption>
+        <iframe class="w360" src="recipes.html#dark" title="360 dark"></iframe>
+      </figure>
+    </div>
+    <div class="row">
+      <figure>
+        <figcaption>768 px, light</figcaption>
+        <iframe class="w768" src="recipes.html" title="768 light"></iframe>
+      </figure>
+      <figure>
+        <figcaption>768 px, dark</figcaption>
+        <iframe class="w768" src="recipes.html#dark" title="768 dark"></iframe>
+      </figure>
+    </div>
+    <div class="row">
+      <figure>
+        <figcaption>1280 px, light</figcaption>
+        <iframe class="w1280" src="recipes.html" title="1280 light"></iframe>
+      </figure>
+      <figure>
+        <figcaption>1280 px, dark</figcaption>
+        <iframe
+          class="w1280"
+          src="recipes.html#dark"
+          title="1280 dark"
+        ></iframe>
+      </figure>
+    </div>
+  </body>
+</html>

@@ -1,10 +1,7 @@
 import type { ChangeEvent, FormEvent } from 'react'
 import { useEffect, useState } from 'react'
 
-import {
-  deletePlaceImageByUrl,
-  uploadPlaceImage,
-} from '@/features/places/api'
+import { deletePlaceImageByUrl, uploadPlaceImage } from '@/features/places/api'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 import { compressImage } from '@/shared/lib/compressImage'
@@ -30,7 +27,9 @@ export function DishForm({
   onCancel,
   onSubmit,
 }: DishFormProps) {
-  const [description, setDescription] = useState(initialValues?.description ?? '')
+  const [description, setDescription] = useState(
+    initialValues?.description ?? '',
+  )
   const [rating, setRating] = useState(initialValues?.rating?.toString() ?? '')
   const [existingImageUrl, setExistingImageUrl] = useState<string | null>(
     initialValues?.imageUrl ?? null,
@@ -59,7 +58,8 @@ export function DishForm({
       setError('Please choose an image file.')
       return
     }
-    if (localPreviewUrl.startsWith('blob:')) URL.revokeObjectURL(localPreviewUrl)
+    if (localPreviewUrl.startsWith('blob:'))
+      URL.revokeObjectURL(localPreviewUrl)
 
     setError(null)
     setIsCompressing(true)
@@ -75,7 +75,8 @@ export function DishForm({
   }
 
   const onRemoveImage = () => {
-    if (localPreviewUrl.startsWith('blob:')) URL.revokeObjectURL(localPreviewUrl)
+    if (localPreviewUrl.startsWith('blob:'))
+      URL.revokeObjectURL(localPreviewUrl)
     setPendingFile(null)
     setLocalPreviewUrl('')
     setExistingImageUrl(null)
@@ -187,7 +188,11 @@ export function DishForm({
           type="submit"
           disabled={isSubmitting || isCompressing || isUploading}
         >
-          {isUploading ? 'Uploading...' : isSubmitting ? 'Saving...' : submitLabel}
+          {isUploading
+            ? 'Uploading...'
+            : isSubmitting
+              ? 'Saving...'
+              : submitLabel}
         </Button>
         <Button type="button" variant="outline" onClick={onCancel}>
           Cancel

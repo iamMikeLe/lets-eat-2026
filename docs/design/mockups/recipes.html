@@ -1,0 +1,221 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1, viewport-fit=cover"
+    />
+    <title>Recipes - Eat with Mike (mockup)</title>
+    <!-- Fonts load from Google Fonts here only as a viewing aid. The app self-hosts them. -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,600;9..144,700&family=Nunito:wght@400;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <!-- prettier-ignore -->
+    <style>
+      :root { --background: 40 50% 96%; --foreground: 25 30% 15%; --card: 40 60% 99%; --primary: 8 72% 44%; --primary-foreground: 40 60% 98%; --secondary: 75 25% 35%; --accent: 38 80% 88%; --accent-foreground: 25 40% 22%; --muted-foreground: 25 18% 35%; --border: 30 25% 82%; --input: 30 20% 50%; --destructive: 350 72% 32%; --ring: 8 72% 44%; --shadow: 25 40% 20%; }
+      :root.dark { --background: 25 15% 10%; --foreground: 40 40% 92%; --card: 25 14% 14%; --primary: 10 80% 62%; --primary-foreground: 25 40% 10%; --secondary: 75 22% 62%; --accent: 38 60% 25%; --accent-foreground: 40 60% 90%; --muted-foreground: 35 20% 68%; --border: 25 12% 24%; --input: 25 12% 50%; --destructive: 352 80% 72%; --ring: 10 80% 62%; --shadow: 0 0% 0%; }
+      * { box-sizing: border-box; }
+      body { margin: 0; font: 16px/1.5 Nunito, system-ui, sans-serif; background: hsl(var(--background)); color: hsl(var(--foreground)); }
+      h1, h2, h3, .brand { font-family: Fraunces, Georgia, serif; margin: 0; line-height: 1.2; }
+      a { color: inherit; text-decoration: none; }
+      button, input { font: inherit; color: inherit; }
+      :focus-visible { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
+      .icon { width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; flex: none; }
+      .btn, .tab, .chip { display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 44px; padding: 0 20px; border-radius: 999px; border: 1px solid transparent; cursor: pointer; }
+      .btn { background: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 700; }
+      .btn.ghost { background: none; border-color: hsl(var(--input)); color: inherit; }
+      .icon-btn { display: grid; place-items: center; width: 44px; height: 44px; border: 0; border-radius: 999px; background: hsl(var(--card) / 0.9); cursor: pointer; }
+      .icon-btn.on { color: hsl(var(--primary)); }
+      .icon-btn.on .icon { fill: currentColor; }
+      header.top { display: none; position: sticky; top: 0; z-index: 5; background: hsl(var(--background) / 0.92); border-bottom: 1px solid hsl(var(--border)); }
+      .bar { display: flex; align-items: center; gap: 16px; max-width: 72rem; margin: 0 auto; padding: 10px 24px; }
+      .brand { display: inline-flex; align-items: center; min-height: 44px; margin-right: auto; font-size: 1.25rem; font-weight: 700; }
+      .tabs { display: flex; gap: 4px; }
+      .tab { font-weight: 600; color: hsl(var(--muted-foreground)); }
+      .tab[aria-current] { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+      main { max-width: 72rem; margin: 0 auto; padding: 20px 16px 140px; }
+      main h1 { font-size: 1.875rem; }
+      .sub { margin: 4px 0 16px; color: hsl(var(--muted-foreground)); }
+      .search { display: flex; align-items: center; gap: 10px; min-height: 48px; padding: 0 16px; border-radius: 999px; background: hsl(var(--card)); border: 1px solid hsl(var(--input)); }
+      .search:focus-within { outline: 3px solid hsl(var(--ring)); outline-offset: 2px; }
+      .search input { flex: 1; min-width: 0; border: 0; outline: 0; background: none; }
+      .search input::placeholder { color: hsl(var(--muted-foreground)); }
+      details { margin: 12px 0 20px; }
+      summary { min-height: 44px; display: flex; align-items: center; cursor: pointer; font-weight: 700; }
+      .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+      .chip { background: hsl(var(--card)); border-color: hsl(var(--input)); }
+      .chip[aria-pressed='true'] { background: hsl(var(--primary)); border-color: hsl(var(--primary)); color: hsl(var(--primary-foreground)); font-weight: 700; }
+      .grid { display: grid; gap: 16px; grid-template-columns: 1fr; margin: 0; padding: 0; list-style: none; }
+      .card { position: relative; overflow: hidden; border-radius: 16px; background: hsl(var(--card)); border: 1px solid hsl(var(--border)); box-shadow: 0 4px 14px hsl(var(--shadow) / 0.1); }
+      .photo { display: grid; place-items: center; width: 100%; aspect-ratio: 4 / 3; }
+      .photo.empty { background: hsl(var(--accent)); color: hsl(var(--accent-foreground)); }
+      .photo.empty .icon { width: 72px; height: 72px; stroke-width: 1.5; }
+      .actions { position: absolute; top: 8px; right: 8px; display: flex; gap: 6px; }
+      .body { padding: 14px 16px 16px; }
+      .body h3 { font-size: 1.25rem; }
+      .body a::after { content: ''; position: absolute; inset: 0; }
+      .actions { z-index: 1; }
+      .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+      .meta { margin: 4px 0 0; font-size: 0.875rem; color: hsl(var(--muted-foreground)); }
+      .end { margin: 32px 0 0; text-align: center; color: hsl(var(--muted-foreground)); }
+      .panels { display: grid; gap: 16px; margin-top: 32px; }
+      .panel { display: grid; justify-items: center; gap: 8px; padding: 28px 20px; text-align: center; border-radius: 16px; border: 1px dashed hsl(var(--input)); background: hsl(var(--card)); }
+      .panel p { margin: 0; max-width: 28ch; color: hsl(var(--muted-foreground)); }
+      .panel .art { width: 64px; height: 64px; stroke-width: 1.5; color: hsl(var(--secondary)); }
+      .panel.error { border: 1px solid hsl(var(--destructive)); }
+      .panel.error h2, .panel.error .art { color: hsl(var(--destructive)); }
+      .fab { position: fixed; right: 16px; bottom: calc(76px + env(safe-area-inset-bottom)); z-index: 6; width: 56px; height: 56px; padding: 0; box-shadow: 0 6px 18px hsl(var(--shadow) / 0.3); }
+      nav.bottom { position: fixed; inset: auto 0 0; z-index: 5; display: grid; grid-template-columns: repeat(3, 1fr); padding: 6px 8px calc(6px + env(safe-area-inset-bottom)); background: hsl(var(--card)); border-top: 1px solid hsl(var(--border)); }
+      nav.bottom .tab { flex-direction: column; gap: 2px; min-height: 56px; padding: 0; font-size: 0.75rem; }
+      @media (min-width: 640px) {
+        .grid, .panels { grid-template-columns: repeat(2, 1fr); }
+      }
+      @media (min-width: 768px) {
+        header.top { display: block; }
+        nav.bottom, .fab { display: none; }
+        main { padding: 32px 24px 64px; }
+      }
+      @media (min-width: 1024px) {
+        .grid { grid-template-columns: repeat(3, 1fr); }
+      }
+    </style>
+  </head>
+  <body>
+    <svg width="0" height="0" style="position: absolute" aria-hidden="true">
+      <symbol id="book" viewBox="0 0 24 24">
+        <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM4 21V5" />
+      </symbol>
+      <symbol id="fork" viewBox="0 0 24 24">
+        <path
+          d="M7 3v7a2 2 0 0 0 2 2v9M11 3v7a2 2 0 0 1-2 2M9 3v6M17 21V3c-2 2-3 5-3 8h3"
+        />
+      </symbol>
+      <symbol id="pin" viewBox="0 0 24 24">
+        <path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 0 1 16 0z" />
+        <circle cx="12" cy="10" r="3" />
+      </symbol>
+      <symbol id="heart" viewBox="0 0 24 24">
+        <path
+          d="M12 21s-8-5.200-8-11a4.500 4.500 0 0 1 8-2.800A4.500 4.500 0 0 1 20 10c0 5.800-8 11-8 11z"
+        />
+      </symbol>
+      <symbol id="pencil" viewBox="0 0 24 24">
+        <path d="M4 20l1-4L16 5l3 3L8 19z" />
+      </symbol>
+      <symbol id="plus" viewBox="0 0 24 24">
+        <path d="M12 5v14M5 12h14" />
+      </symbol>
+      <symbol id="search" viewBox="0 0 24 24">
+        <circle cx="11" cy="11" r="7" />
+        <path d="M20 20l-4-4" />
+      </symbol>
+      <symbol id="warn" viewBox="0 0 24 24">
+        <path d="M12 3l10 18H2zM12 10v5M12 18h.01" />
+      </symbol>
+      <symbol id="bowl" viewBox="0 0 24 24">
+        <path d="M3 12h18a9 9 0 0 1-18 0zM8 8c0-2 2-2 2-4M13 8c0-2 2-2 2-4" />
+      </symbol>
+    </svg>
+
+    <header class="top">
+      <div class="bar">
+        <a class="brand" href="#">Eat with Mike</a>
+        <nav class="tabs" aria-label="Sections">
+          <a class="tab" href="#" aria-current="page"
+            ><svg class="icon"><use href="#book" /></svg>Recipes</a
+          >
+          <a class="tab" href="#"
+            ><svg class="icon"><use href="#fork" /></svg>Foods</a
+          >
+          <a class="tab" href="#"
+            ><svg class="icon"><use href="#pin" /></svg>Places</a
+          >
+        </nav>
+        <a class="btn" href="#"
+          ><svg class="icon"><use href="#plus" /></svg>Add recipe</a
+        >
+      </div>
+    </header>
+
+    <main>
+      <h1>Our recipes</h1>
+      <p class="sub">Dishes we cook at home, 4 so far.</p>
+      <label class="search">
+        <svg class="icon"><use href="#search" /></svg>
+        <input type="search" placeholder="Search recipes" />
+      </label>
+      <details open>
+        <summary>Tags</summary>
+        <div class="chips">
+          <button class="chip" aria-pressed="true">Dinner</button>
+          <button class="chip" aria-pressed="false">Soup</button>
+          <button class="chip" aria-pressed="false">Quick</button>
+          <button class="chip" aria-pressed="false">Baking</button>
+        </div>
+      </details>
+
+      <h2 class="sr-only">Recipes</h2>
+      <ul class="grid" id="grid"></ul>
+      <p class="end">That's every recipe, for now.</p>
+
+      <div class="panels">
+        <section class="panel">
+          <svg class="art icon"><use href="#bowl" /></svg>
+          <h2>No recipes yet</h2>
+          <p>Nothing here so far. Log in to add the first one.</p>
+          <a class="btn ghost" href="#">Log in</a>
+        </section>
+        <section class="panel error" role="alert">
+          <svg class="art icon"><use href="#warn" /></svg>
+          <h2>We couldn't fetch the recipes</h2>
+          <p>Check your connection and try again.</p>
+          <button class="btn">Try again</button>
+        </section>
+      </div>
+    </main>
+
+    <a class="btn fab" href="#" aria-label="Add recipe"
+      ><svg class="icon"><use href="#plus" /></svg
+    ></a>
+    <nav class="bottom" aria-label="Sections">
+      <a class="tab" href="#" aria-current="page"
+        ><svg class="icon"><use href="#book" /></svg>Recipes</a
+      >
+      <a class="tab" href="#"
+        ><svg class="icon"><use href="#fork" /></svg>Foods</a
+      >
+      <a class="tab" href="#"
+        ><svg class="icon"><use href="#pin" /></svg>Places</a
+      >
+    </nav>
+    <script>
+      if (location.hash === '#dark')
+        document.documentElement.classList.add('dark')
+      // Sample cards. A null colour is the missing-photo placeholder.
+      const recipes = [
+        ['Tomato soup with basil', 'Soup, Dinner', '#c8563a', true],
+        ['Garlic pasta', 'Quick, Dinner', '#e8c27a', false],
+        ["Grandma's apple cake", 'Baking', null, false],
+        ['Greek salad', 'Quick', '#8a9a5b', false],
+      ]
+      const icon = (id) => `<svg class="icon"><use href="#${id}" /></svg>`
+      document.getElementById('grid').innerHTML = recipes
+        .map(([name, tags, colour, favourite]) => {
+          const photo = colour
+            ? `<div class="photo" role="img" aria-label="Photo of ${name}" style="background: radial-gradient(circle at 50% 55%, #f6ecd6 38%, ${colour} 40%)"></div>`
+            : `<div class="photo empty">${icon('bowl').replace('class="icon"', 'class="icon" aria-hidden="true"')}</div>`
+          return `<li class="card">${photo}
+            <div class="actions">
+              <button class="icon-btn${favourite ? ' on' : ''}" aria-label="${favourite ? 'Remove from' : 'Add to'} favourites">${icon('heart')}</button>
+              <button class="icon-btn" aria-label="Edit ${name}">${icon('pencil')}</button>
+            </div>
+            <div class="body"><h3><a href="#">${name}</a></h3><p class="meta">${tags}</p></div></li>`
+        })
+        .join('')
+    </script>
+  </body>
+</html>
