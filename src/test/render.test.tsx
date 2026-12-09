@@ -14,7 +14,8 @@ function Probe() {
     queryFn: async () => {
       const response = await fetch('http://localhost/api/probe')
       if (!response.ok) throw new Error('failed')
-      return (await response.json()) as { name: string }
+      const body: { name: string } = await response.json()
+      return body
     },
   })
 
