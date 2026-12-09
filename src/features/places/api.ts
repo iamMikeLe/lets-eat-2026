@@ -1,4 +1,4 @@
-// large-file: Strapi API module that predates the size rule; splitting it is a separate task
+// large-file: Strapi API module that predates the size rule; splitting it is a split in #24
 import type {
   Dish,
   DishPayload,
