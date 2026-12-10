@@ -89,7 +89,8 @@ describe('PlaceFormPage', () => {
     await waitFor(() => expect(nameInput).toHaveValue('Old Noodle House'))
     await user.type(nameInput, ' II')
 
-    const fileInput = container.querySelector('input[type="file"]')
+    const fileInput =
+      container.querySelector<HTMLInputElement>('input[type="file"]')
     if (!fileInput) throw new Error('file input not found')
     await user.upload(
       fileInput,
