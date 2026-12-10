@@ -7,12 +7,14 @@ import {
 
 import {
   createRecipe,
+  deleteMealImageByUrl,
   deleteRecipe,
   getRecipeById,
   getRecipes,
   getRecipeTags,
   toggleRecipeFavorite,
   updateRecipe,
+  uploadMealImage,
 } from './api'
 import type { RecipePayload, RecipesQueryParams } from './types'
 
@@ -121,5 +123,23 @@ export function useToggleRecipeFavorite() {
         }),
       ])
     },
+  })
+}
+
+export function useUploadMealImage() {
+  return useMutation({
+    mutationFn: ({
+      file,
+      onProgress,
+    }: {
+      file: File
+      onProgress?: (progressPercent: number) => void
+    }) => uploadMealImage(file, onProgress),
+  })
+}
+
+export function useDeleteMealImage() {
+  return useMutation({
+    mutationFn: (imageUrl: string) => deleteMealImageByUrl(imageUrl),
   })
 }
