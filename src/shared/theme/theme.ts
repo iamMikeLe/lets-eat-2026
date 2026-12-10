@@ -1,5 +1,6 @@
 export type ThemeMode = 'light' | 'dark'
 
+// Also read by the inline script in index.html; keep the key in sync.
 const THEME_STORAGE_KEY = 'lets-eat-theme'
 
 function isThemeMode(value: unknown): value is ThemeMode {
