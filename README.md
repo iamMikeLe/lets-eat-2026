@@ -28,7 +28,7 @@ back for. Anyone can browse; signing in unlocks adding and editing.
 
 ## Getting started
 
-Prerequisites: Node.js 20 or later.
+Prerequisites: Node.js 26 (see `.nvmrc`).
 
 ```bash
 npm ci
