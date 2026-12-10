@@ -1,0 +1,106 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { Route, Routes } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+
+import { PlaceFormPage } from './PlaceFormPage'
+import { renderWithProviders } from '@/test/render'
+import { server } from '@/test/server'
+
+// jsdom has no canvas, so compression is replaced by a pass-through.
+vi.mock('@/shared/lib/compressImage', () => ({
+  compressImage: (file: File) => Promise.resolve(file),
+}))
+
+const API = 'https://api.mike-le.info/api'
+
+const existingPlace = {
+  data: {
+    id: 1,
+    documentId: 'abc',
+    name: 'Old Noodle House',
+    city: 'Hanoi',
+    tags: ['noodles', 'cheap'],
+    rating: 4,
+    isFavorite: false,
+    placeMeals: [],
+  },
+}
+
+function renderEditForm() {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/places/:placeId/edit" element={<PlaceFormPage />} />
+      <Route path="/places/:placeId" element={<p>Place detail</p>} />
+    </Routes>,
+    { route: '/places/abc/edit' },
+  )
+}
+
+describe('PlaceFormPage', () => {
+  it('loads an existing place and saves the changes', async () => {
+    let savedBody: unknown
+    server.use(
+      http.get(`${API}/places/abc`, () => HttpResponse.json(existingPlace)),
+      http.put(`${API}/places/abc`, async ({ request }) => {
+        savedBody = await request.json()
+        return HttpResponse.json(existingPlace)
+      }),
+    )
+    const user = userEvent.setup()
+    renderEditForm()
+
+    const nameInput = await screen.findByPlaceholderText('Place name')
+    await waitFor(() => expect(nameInput).toHaveValue('Old Noodle House'))
+    expect(screen.getByPlaceholderText('City')).toHaveValue('Hanoi')
+    expect(screen.getByPlaceholderText('Tags (comma separated)')).toHaveValue(
+      'noodles, cheap',
+    )
+
+    await user.clear(nameInput)
+    await user.type(nameInput, 'New Noodle House')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText('Place detail')).toBeInTheDocument()
+    expect(savedBody).toMatchObject({
+      data: {
+        name: 'New Noodle House',
+        city: 'Hanoi',
+        tags: ['noodles', 'cheap'],
+      },
+    })
+  })
+
+  it('shows an error and keeps the form values when the image upload fails', async () => {
+    let wasSaved = false
+    server.use(
+      http.get(`${API}/places/abc`, () => HttpResponse.json(existingPlace)),
+      http.post(`${API}/upload/`, () => HttpResponse.json({}, { status: 500 })),
+      http.put(`${API}/places/abc`, () => {
+        wasSaved = true
+        return HttpResponse.json(existingPlace)
+      }),
+    )
+    const user = userEvent.setup()
+    const { container } = renderEditForm()
+
+    const nameInput = await screen.findByPlaceholderText('Place name')
+    await waitFor(() => expect(nameInput).toHaveValue('Old Noodle House'))
+    await user.type(nameInput, ' II')
+
+    const fileInput = container.querySelector('input[type="file"]')
+    if (!fileInput) throw new Error('file input not found')
+    await user.upload(
+      fileInput,
+      new File(['pixels'], 'cover.png', { type: 'image/png' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(
+      await screen.findByText('Image upload failed. Please try again.'),
+    ).toBeInTheDocument()
+    expect(nameInput).toHaveValue('Old Noodle House II')
+    expect(wasSaved).toBe(false)
+  })
+})
