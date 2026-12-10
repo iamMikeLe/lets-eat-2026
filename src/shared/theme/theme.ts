@@ -32,6 +32,18 @@ export function applyTheme(mode: ThemeMode): void {
   window.localStorage.setItem(THEME_STORAGE_KEY, mode)
 }
 
+// Sets the class only; the choice is saved when the user picks a theme.
+export function applyStartingTheme(): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  window.document.documentElement.classList.toggle(
+    'dark',
+    getPreferredTheme() === 'dark',
+  )
+}
+
 export function toggleTheme(mode: ThemeMode): ThemeMode {
   return mode === 'dark' ? 'light' : 'dark'
 }

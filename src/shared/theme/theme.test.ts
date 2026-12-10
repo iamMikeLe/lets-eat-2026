@@ -3,10 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { applyStartingTheme, getPreferredTheme } from '@/shared/theme/theme'
 
 function mockSystemPrefersDark(prefersDark: boolean) {
-  vi.stubGlobal(
-    'matchMedia',
-    vi.fn().mockReturnValue({ matches: prefersDark }),
-  )
+  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: prefersDark }))
 }
 
 afterEach(() => {

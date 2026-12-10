@@ -4,36 +4,46 @@
 
 @layer base {
   :root {
-    --background: 24 33% 98%;
-    --foreground: 232 20% 15%;
-    --card: 0 0% 100%;
-    --card-foreground: 232 20% 15%;
-    --primary: 14 88% 57%;
-    --primary-foreground: 48 100% 98%;
-    --secondary: 196 60% 92%;
-    --secondary-foreground: 205 44% 24%;
-    --muted: 220 24% 94%;
-    --muted-foreground: 222 12% 40%;
-    --border: 220 18% 86%;
-    --input: 220 18% 86%;
-    --ring: 14 88% 57%;
-    --radius: 0.75rem;
+    --background: 40 50% 96%;
+    --foreground: 25 30% 15%;
+    --card: 40 60% 99%;
+    --card-foreground: 25 30% 15%;
+    --primary: 8 72% 44%;
+    --primary-foreground: 40 60% 98%;
+    --secondary: 75 25% 35%;
+    --secondary-foreground: 40 60% 98%;
+    --accent: 38 80% 88%;
+    --accent-foreground: 25 40% 22%;
+    --muted: 38 35% 90%;
+    --muted-foreground: 25 18% 35%;
+    --border: 30 25% 82%;
+    --input: 30 20% 50%;
+    --destructive: 350 72% 32%;
+    --destructive-foreground: 0 0% 100%;
+    --ring: 8 72% 44%;
+    --shadow: 25 40% 20%;
+    --radius: 1rem;
   }
 
   .dark {
-    --background: 226 22% 10%;
-    --foreground: 220 24% 94%;
-    --card: 226 20% 13%;
-    --card-foreground: 220 24% 94%;
-    --primary: 14 88% 60%;
-    --primary-foreground: 20 70% 10%;
-    --secondary: 216 23% 20%;
-    --secondary-foreground: 215 26% 86%;
-    --muted: 218 18% 18%;
-    --muted-foreground: 220 12% 68%;
-    --border: 220 16% 24%;
-    --input: 220 16% 24%;
-    --ring: 14 88% 60%;
+    --background: 25 15% 10%;
+    --foreground: 40 40% 92%;
+    --card: 25 14% 14%;
+    --card-foreground: 40 40% 92%;
+    --primary: 10 80% 62%;
+    --primary-foreground: 25 40% 10%;
+    --secondary: 75 22% 62%;
+    --secondary-foreground: 25 15% 10%;
+    --accent: 38 60% 25%;
+    --accent-foreground: 40 60% 90%;
+    --muted: 25 12% 19%;
+    --muted-foreground: 35 20% 68%;
+    --border: 25 12% 24%;
+    --input: 25 12% 50%;
+    --destructive: 352 80% 72%;
+    --destructive-foreground: 0 0% 8%;
+    --ring: 10 80% 62%;
+    --shadow: 0 0% 0%;
   }
 
   * {
