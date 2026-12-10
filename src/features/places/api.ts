@@ -1,3 +1,4 @@
+// large-file: Strapi API module that predates the size rule; splitting it is a split in #24
 import type {
   Dish,
   DishPayload,
@@ -146,7 +147,7 @@ function normalizePlace(entry: unknown): Place {
   }
 }
 
-function toPlacePayload(payload: PlacePayload): PlacePayload {
+function toPlaceCreatePayload(payload: PlacePayload): PlacePayload {
   return {
     ...payload,
     tags: payload.tags ?? [],
@@ -335,7 +336,7 @@ export async function createPlace(payload: PlacePayload): Promise<Place> {
   const response = await fetch(BASE_URL, {
     method: 'POST',
     headers: buildAuthHeaders(),
-    body: JSON.stringify({ data: toPlacePayload(payload) }),
+    body: JSON.stringify({ data: toPlaceCreatePayload(payload) }),
   })
   const responseJson =
     await parseProtectedJsonResponse<StrapiSingleResponse<unknown>>(response)
@@ -351,7 +352,7 @@ export async function updatePlace(
   id: string,
   payload: PlacePayload,
 ): Promise<Place> {
-  const requestBody = JSON.stringify({ data: toPlacePayload(payload) })
+  const requestBody = JSON.stringify({ data: payload })
   let targetIdentifier = id
   let response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
     method: 'PUT',
