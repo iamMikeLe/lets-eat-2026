@@ -53,12 +53,10 @@ describe('PlaceFormPage', () => {
     const user = userEvent.setup()
     renderEditForm()
 
-    const nameInput = await screen.findByPlaceholderText('Place name')
+    const nameInput = await screen.findByLabelText('Name')
     await waitFor(() => expect(nameInput).toHaveValue('Old Noodle House'))
-    expect(screen.getByPlaceholderText('City')).toHaveValue('Hanoi')
-    expect(screen.getByPlaceholderText('Tags (comma separated)')).toHaveValue(
-      'noodles, cheap',
-    )
+    expect(screen.getByLabelText('City')).toHaveValue('Hanoi')
+    expect(screen.getByLabelText('Tags')).toHaveValue('noodles, cheap')
 
     await user.clear(nameInput)
     await user.type(nameInput, 'New Noodle House')
@@ -85,17 +83,14 @@ describe('PlaceFormPage', () => {
       }),
     )
     const user = userEvent.setup()
-    const { container } = renderEditForm()
+    renderEditForm()
 
-    const nameInput = await screen.findByPlaceholderText('Place name')
+    const nameInput = await screen.findByLabelText('Name')
     await waitFor(() => expect(nameInput).toHaveValue('Old Noodle House'))
     await user.type(nameInput, ' II')
 
-    const fileInput =
-      container.querySelector<HTMLInputElement>('input[type="file"]')
-    if (!fileInput) throw new Error('file input not found')
     await user.upload(
-      fileInput,
+      screen.getByLabelText('Cover photo'),
       new File(['pixels'], 'cover.png', { type: 'image/png' }),
     )
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -119,7 +114,7 @@ describe('PlaceFormPage', () => {
     const user = userEvent.setup()
     renderEditForm()
 
-    const cityInput = await screen.findByPlaceholderText('City')
+    const cityInput = await screen.findByLabelText('City')
     await waitFor(() => expect(cityInput).toHaveValue('Hanoi'))
     await user.clear(cityInput)
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
@@ -156,7 +151,7 @@ describe('PlaceFormPage', () => {
       { route: '/places/new' },
     )
 
-    await user.type(screen.getByPlaceholderText('Place name'), 'Corner Cafe')
+    await user.type(screen.getByLabelText('Name'), 'Corner Cafe')
     await user.click(screen.getByRole('button', { name: 'Add place' }))
 
     expect(await screen.findByText('Place detail')).toBeInTheDocument()
@@ -189,7 +184,7 @@ describe('PlaceFormPage', () => {
       )
 
     const first = renderCreateForm()
-    await user.type(screen.getByPlaceholderText('Place name'), 'Corner Cafe')
+    await user.type(screen.getByLabelText('Name'), 'Corner Cafe')
     await user.click(screen.getByRole('button', { name: 'Add place' }))
 
     expect(await screen.findByText('Login page')).toBeInTheDocument()
@@ -199,7 +194,7 @@ describe('PlaceFormPage', () => {
     window.localStorage.setItem('lets-eat-auth-token', buildValidTestToken())
     renderCreateForm()
 
-    expect(screen.getByPlaceholderText('Place name')).toHaveValue('Corner Cafe')
+    expect(screen.getByLabelText('Name')).toHaveValue('Corner Cafe')
     expect(
       screen.getByText('Your draft was restored, please submit again.'),
     ).toBeInTheDocument()
@@ -220,7 +215,7 @@ describe('PlaceFormPage', () => {
       { route: '/places/new' },
     )
 
-    await user.type(screen.getByPlaceholderText('Place name'), 'Corner Cafe')
+    await user.type(screen.getByLabelText('Name'), 'Corner Cafe')
     await user.click(screen.getByRole('button', { name: 'Add place' }))
 
     expect(
@@ -228,5 +223,26 @@ describe('PlaceFormPage', () => {
     ).toBeInTheDocument()
     expect(screen.queryByText('Login page')).not.toBeInTheDocument()
     expect(window.localStorage.getItem('lets-eat-auth-token')).not.toBeNull()
+  })
+
+  it('shows the name error next to the labelled name field', async () => {
+    const user = userEvent.setup()
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/places/new" element={<PlaceFormPage />} />
+      </Routes>,
+      { route: '/places/new' },
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Add place' }))
+
+    const nameInput = screen.getByLabelText('Name')
+    const error = await screen.findByText('Name must be at least 2 characters')
+    expect(nameInput).toBeInvalid()
+    expect(nameInput).toHaveAccessibleDescription(
+      'Name must be at least 2 characters',
+    )
+    expect(error).toHaveClass('text-destructive')
   })
 })
