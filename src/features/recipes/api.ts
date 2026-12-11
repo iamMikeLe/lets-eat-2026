@@ -21,8 +21,8 @@ import type {
   RecipesQueryParams,
 } from './types'
 
-export { deleteMealImageByUrl, uploadMealImage } from './imageUpload'
-export type { UploadProgressCallback } from './imageUpload'
+export { deleteMealImageByUrl, uploadMealImage } from './uploads'
+export type { UploadProgressCallback } from './uploads'
 
 async function resolveMutationIdentifier(identifier: string): Promise<string> {
   const response = await fetch(
