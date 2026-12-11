@@ -10,8 +10,8 @@ Data comes from the server-strapi API (`api.mike-le.info`); deployed to Vercel.
 - `npm run dev` - run the app locally (Vite)
 - `npm run lint`, `npm run format:check`, `npm run build` (runs `tsc -b`, then `vite build`) - the
   individual checks; `npm run format` fixes formatting
-- No test runner exists yet
-- `npm run lint && npm run format:check && npm run build` - all of the above in order; must pass before a PR (the `/check` command runs it)
+- `npm test` - run the tests once (Vitest)
+- `npm run lint && npm run format:check && npm run build && npm test` - all of the above in order; must pass before a PR (the `/check` command runs it)
 
 ## Structure
 
@@ -79,8 +79,8 @@ public/                  static assets
 
 ## Tests
 
-- No test runner is set up yet. Until one is added, the gate is lint, format and build, and a change
-  is checked by running `npm run dev` and using it in the browser.
+- The gate is lint, format check, build and `npm test`. Visual changes are also checked by running
+  `npm run dev` and using the app in the browser.
 - Tests sit next to the file they test, following the project's naming (`foo.ts` -> `foo.test.ts`, `Foo.tsx` -> `Foo.test.tsx`).
 - New logic gets a test for the main path and at least one edge or failure case.
 - Test behaviour through the public interface, not implementation details.

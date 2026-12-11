@@ -194,7 +194,7 @@ Draft issues, in order. Every screen or component issue shares these criteria:
 - No horizontal scroll and no overflowing text.
 - Touch targets of at least 44px on whatever the issue touches.
 - AA contrast.
-- `npm run lint`, `npm run format:check` and `npm run build` pass.
+- `npm run lint`, `npm run format:check`, `npm run build` and `npm test` pass.
 - Login, image upload and recipe PDF export still work.
 
 ### Wave 0 (parallel)

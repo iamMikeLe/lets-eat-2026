@@ -28,7 +28,7 @@ back for. Anyone can browse; signing in unlocks adding and editing.
 
 ## Getting started
 
-Prerequisites: Node.js 20 or later.
+Prerequisites: Node.js 26 (see `.nvmrc`).
 
 ```bash
 npm ci
@@ -44,6 +44,7 @@ The app talks to the production API; its address is set at the top of each featu
 | `npm run build`                           | Type-check and build for production       |
 | `npm run lint`                            | Run ESLint                                |
 | `npm run format` / `npm run format:check` | Format with Prettier, or check formatting |
+| `npm test`                                | Run the tests once (Vitest)               |
 | `npm run preview`                         | Preview the production build              |
 
 ## Project structure
