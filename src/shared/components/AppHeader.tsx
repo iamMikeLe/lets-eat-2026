@@ -1,5 +1,5 @@
 import { LogIn, LogOut, Moon, Plus, Sun, Utensils } from 'lucide-react'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Link, useLocation } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/useAuth'
@@ -38,9 +38,11 @@ export function AppHeader({ addHref, addLabel = 'Add' }: AppHeaderProps) {
   const { isAuthenticated, logout } = useAuth()
   const [theme, setTheme] = useState<ThemeMode>(() => getPreferredTheme())
 
-  useEffect(() => {
-    applyTheme(theme)
-  }, [theme])
+  function handleToggleTheme() {
+    const nextTheme = toggleTheme(theme)
+    applyTheme(nextTheme)
+    setTheme(nextTheme)
+  }
 
   return (
     <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-md">
@@ -83,7 +85,7 @@ export function AppHeader({ addHref, addLabel = 'Add' }: AppHeaderProps) {
             variant="outline"
             size="sm"
             className="h-9 w-9 px-0"
-            onClick={() => setTheme((current) => toggleTheme(current))}
+            onClick={handleToggleTheme}
             aria-label={
               theme === 'dark'
                 ? 'Switch to light theme'

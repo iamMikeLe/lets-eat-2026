@@ -133,8 +133,8 @@ Notes:
 ### Type
 
 - **Fraunces** (display, variable, OFL) for headings and the brand; **Nunito** (body, OFL) for everything else.
-- Self-hosted with `@fontsource-variable/fraunces` and `@fontsource-variable/nunito`, **latin subset only**,
-  `font-display: swap`. No Czech or Vietnamese needed.
+- Self-hosted with `@fontsource-variable/fraunces` and `@fontsource-variable/nunito`, **Latin and Latin Extended
+  subsets**, `font-display: swap`. Latin Extended keeps Czech dish names in the brand fonts.
 - Body 16px. Inputs 16px (prevents iOS zoom on focus). Nothing under 12px.
 
 ### Shapes
