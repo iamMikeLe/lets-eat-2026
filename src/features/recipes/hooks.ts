@@ -15,6 +15,7 @@ import {
   toggleRecipeFavorite,
   updateRecipe,
   uploadMealImage,
+  type UploadProgressCallback,
 } from './api'
 import type { RecipePayload, RecipesQueryParams } from './types'
 
@@ -133,7 +134,7 @@ export function useUploadMealImage() {
       onProgress,
     }: {
       file: File
-      onProgress?: (progressPercent: number) => void
+      onProgress?: UploadProgressCallback
     }) => uploadMealImage(file, onProgress),
   })
 }
