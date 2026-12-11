@@ -1,11 +1,11 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { ChangeEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 
-import { deleteMealImageByUrl, uploadMealImage } from '@/features/recipes/api'
+import { RecipeImageField } from '@/features/recipes/components/RecipeImageField'
+import { useRecipeImageField } from '@/features/recipes/components/useRecipeImageField'
 import {
   useCreateRecipe,
   useRecipe,
@@ -13,7 +13,6 @@ import {
 } from '@/features/recipes/hooks'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
-import { compressImage } from '@/shared/lib/compressImage'
 
 const recipeSchema = z.object({
   name: z.string().min(3, 'Name must be at least 3 characters'),
@@ -34,13 +33,7 @@ export function RecipeFormPage() {
   const recipeQuery = useRecipe(recipeId ?? '')
   const createRecipeMutation = useCreateRecipe()
   const updateRecipeMutation = useUpdateRecipe(recipeId ?? '')
-  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null)
-  const [localImagePreviewUrl, setLocalImagePreviewUrl] = useState<string>('')
-  const [isImageMarkedForRemoval, setIsImageMarkedForRemoval] = useState(false)
-  const [imageUploadError, setImageUploadError] = useState<string | null>(null)
-  const [isCompressingImage, setIsCompressingImage] = useState(false)
-  const [isUploadingImage, setIsUploadingImage] = useState(false)
-  const [uploadProgressPercent, setUploadProgressPercent] = useState(0)
+  const image = useRecipeImageField(recipeQuery.data?.imageUrl)
 
   const form = useForm<RecipeFormData>({
     resolver: zodResolver(recipeSchema),
@@ -53,14 +46,6 @@ export function RecipeFormPage() {
       servings: '',
     },
   })
-
-  useEffect(() => {
-    return () => {
-      if (localImagePreviewUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(localImagePreviewUrl)
-      }
-    }
-  }, [localImagePreviewUrl])
 
   useEffect(() => {
     if (isEditMode && recipeQuery.data) {
@@ -81,53 +66,6 @@ export function RecipeFormPage() {
     }
   }, [form, isEditMode, recipeQuery.data])
 
-  const imagePreviewUrl =
-    localImagePreviewUrl ||
-    (isImageMarkedForRemoval ? '' : recipeQuery.data?.imageUrl || '')
-
-  const onImageFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null
-
-    if (!file) return
-
-    if (!file.type.startsWith('image/')) {
-      setImageUploadError('Please choose an image file (jpg, png, webp, etc).')
-      return
-    }
-
-    if (localImagePreviewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(localImagePreviewUrl)
-    }
-
-    setImageUploadError(null)
-    setIsCompressingImage(true)
-
-    try {
-      const compressed = await compressImage(file)
-      setSelectedImageFile(compressed)
-      setIsImageMarkedForRemoval(false)
-      setLocalImagePreviewUrl(URL.createObjectURL(compressed))
-    } catch {
-      setImageUploadError('Failed to process image. Please try another file.')
-    } finally {
-      setIsCompressingImage(false)
-    }
-  }
-
-  const onRemoveImage = () => {
-    if (localImagePreviewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(localImagePreviewUrl)
-    }
-
-    setSelectedImageFile(null)
-    setLocalImagePreviewUrl('')
-    setImageUploadError(null)
-
-    if (recipeQuery.data?.imageUrl) {
-      setIsImageMarkedForRemoval(true)
-    }
-  }
-
   const onSubmit = async (values: RecipeFormData) => {
     const parseOptionalNumber = (value?: string) => {
       if (!value?.trim()) {
@@ -139,31 +77,9 @@ export function RecipeFormPage() {
     }
 
     const currentImageUrl = recipeQuery.data?.imageUrl
-    let nextImageUrl: string | null | undefined = isImageMarkedForRemoval
-      ? null
-      : currentImageUrl
+    const nextImageUrl = await image.resolveImageUrl()
 
-    if (selectedImageFile) {
-      setIsUploadingImage(true)
-      setUploadProgressPercent(0)
-      setImageUploadError(null)
-
-      try {
-        nextImageUrl = await uploadMealImage(
-          selectedImageFile,
-          (progressPercent) => {
-            setUploadProgressPercent(progressPercent)
-          },
-        )
-      } catch {
-        setImageUploadError('Image upload failed. Please try again.')
-        setIsUploadingImage(false)
-        return
-      }
-
-      setIsUploadingImage(false)
-      setUploadProgressPercent(100)
-    }
+    if (nextImageUrl === false) return
 
     const payload = {
       name: values.name,
@@ -184,14 +100,9 @@ export function RecipeFormPage() {
       await updateRecipeMutation.mutateAsync(payload)
 
       if (currentImageUrl && currentImageUrl !== nextImageUrl) {
-        try {
-          await deleteMealImageByUrl(currentImageUrl)
-        } catch {
-          setImageUploadError(
-            'Recipe saved, but old image could not be deleted from Media Library.',
-          )
-          return
-        }
+        const wasDeleted = await image.deleteReplacedImage(currentImageUrl)
+
+        if (!wasDeleted) return
       }
 
       navigate(`/recipes/${recipeId}`)
@@ -285,61 +196,10 @@ export function RecipeFormPage() {
             />
           </div>
 
-          <div className="space-y-1">
-            <Input
-              type="file"
-              accept="image/*"
-              disabled={isCompressingImage}
-              onChange={onImageFileChange}
-            />
-            {imageUploadError ? (
-              <p className="text-xs text-red-600">{imageUploadError}</p>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Upload a meal photo. The uploaded image URL is saved in this
-                meal.
-              </p>
-            )}
-            {(imagePreviewUrl || recipeQuery.data?.imageUrl) &&
-            !isUploadingImage &&
-            !isCompressingImage ? (
-              <Button type="button" variant="outline" onClick={onRemoveImage}>
-                Remove image
-              </Button>
-            ) : null}
-            {isImageMarkedForRemoval ? (
-              <p className="text-xs text-muted-foreground">
-                Image will be removed when you save changes.
-              </p>
-            ) : null}
-            {isCompressingImage ? (
-              <p className="text-xs text-muted-foreground">
-                Compressing image...
-              </p>
-            ) : null}
-            {isUploadingImage ? (
-              <div className="space-y-1">
-                <div className="h-2 w-full overflow-hidden rounded bg-muted">
-                  <div
-                    className="h-full bg-primary transition-all"
-                    style={{ width: `${uploadProgressPercent}%` }}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Uploading image... {uploadProgressPercent}%
-                </p>
-              </div>
-            ) : null}
-            {imagePreviewUrl ? (
-              <div className="mt-2 aspect-[16/9] w-full overflow-hidden rounded-md border bg-muted">
-                <img
-                  src={imagePreviewUrl}
-                  alt="Meal preview"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            ) : null}
-          </div>
+          <RecipeImageField
+            image={image}
+            savedImageUrl={recipeQuery.data?.imageUrl}
+          />
 
           <div className="flex gap-2">
             <Button
@@ -347,13 +207,13 @@ export function RecipeFormPage() {
               disabled={
                 createRecipeMutation.isPending ||
                 updateRecipeMutation.isPending ||
-                isCompressingImage ||
-                isUploadingImage
+                image.isCompressingImage ||
+                image.isUploadingImage
               }
             >
-              {isCompressingImage
+              {image.isCompressingImage
                 ? 'Compressing image...'
-                : isUploadingImage
+                : image.isUploadingImage
                   ? 'Uploading image...'
                   : isEditMode
                     ? 'Save changes'

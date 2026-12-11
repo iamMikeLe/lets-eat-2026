@@ -1,0 +1,112 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { Route, Routes } from 'react-router-dom'
+import { describe, expect, it, vi } from 'vitest'
+
+import { RecipeFormPage } from '@/features/recipes/pages/RecipeFormPage'
+import { renderWithProviders } from '@/test/render'
+import { server } from '@/test/server'
+
+// jsdom cannot decode images, so compression is replaced by a pass-through.
+vi.mock('@/shared/lib/compressImage', () => ({
+  compressImage: (file: File) => Promise.resolve(file),
+}))
+
+const MEALS_URL = 'https://api.mike-le.info/api/meals'
+
+const existingRecipe = {
+  id: 1,
+  documentId: 'r1',
+  name: 'Tomato soup',
+  description: 'Warm and simple',
+  tags: ['soup', 'easy'],
+  prepTime: 10,
+  cookTime: 20,
+  servings: 4,
+}
+
+function renderEditForm() {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/recipes/:recipeId/edit" element={<RecipeFormPage />} />
+      <Route path="/recipes/:recipeId" element={<p>Recipe detail page</p>} />
+    </Routes>,
+    { route: '/recipes/r1/edit' },
+  )
+}
+
+describe('RecipeFormPage', () => {
+  it('loads the recipe values and saves the changes', async () => {
+    let savedBody: unknown
+    server.use(
+      http.get(`${MEALS_URL}/r1`, () =>
+        HttpResponse.json({ data: existingRecipe }),
+      ),
+      http.put(`${MEALS_URL}/r1`, async ({ request }) => {
+        savedBody = await request.json()
+        return HttpResponse.json({ data: existingRecipe })
+      }),
+    )
+    const user = userEvent.setup()
+
+    renderEditForm()
+
+    const nameInput = await screen.findByPlaceholderText('Meal name')
+    await waitFor(() => expect(nameInput).toHaveValue('Tomato soup'))
+    expect(screen.getByPlaceholderText('Tags (comma separated)')).toHaveValue(
+      'soup, easy',
+    )
+    expect(screen.getByPlaceholderText('Servings')).toHaveValue(4)
+
+    await user.clear(nameInput)
+    await user.type(nameInput, 'Tomato basil soup')
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText('Recipe detail page')).toBeInTheDocument()
+    expect(savedBody).toMatchObject({
+      data: { name: 'Tomato basil soup', tags: ['soup', 'easy'], servings: 4 },
+    })
+  })
+
+  it('shows an error and keeps the form values when the image upload fails', async () => {
+    let wasRecipeSaved = false
+    server.use(
+      http.get(`${MEALS_URL}/r1`, () =>
+        HttpResponse.json({ data: existingRecipe }),
+      ),
+      http.put(`${MEALS_URL}/r1`, () => {
+        wasRecipeSaved = true
+        return HttpResponse.json({ data: existingRecipe })
+      }),
+      http.post(
+        'https://api.mike-le.info/api/upload/',
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    )
+    const user = userEvent.setup()
+
+    renderEditForm()
+
+    const nameInput = await screen.findByPlaceholderText('Meal name')
+    await waitFor(() => expect(nameInput).toHaveValue('Tomato soup'))
+    await user.type(nameInput, ' deluxe')
+
+    const imageInput = document.querySelector('input[type="file"]')
+    if (!(imageInput instanceof HTMLInputElement)) {
+      throw new Error('Image input not found')
+    }
+    await user.upload(
+      imageInput,
+      new File(['pixels'], 'soup.png', { type: 'image/png' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(
+      await screen.findByText('Image upload failed. Please try again.'),
+    ).toBeInTheDocument()
+    expect(nameInput).toHaveValue('Tomato soup deluxe')
+    expect(wasRecipeSaved).toBe(false)
+    expect(screen.queryByText('Recipe detail page')).not.toBeInTheDocument()
+  })
+})
