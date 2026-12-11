@@ -1,0 +1,38 @@
+import { type ButtonHTMLAttributes, type ReactNode } from 'react'
+
+import { cn } from '@/shared/lib/utils'
+
+const baseClasses =
+  'inline-flex items-center rounded-full border border-input px-3 text-xs font-semibold'
+
+type BadgeProps = {
+  children: ReactNode
+  className?: string
+  /** When given, the badge is a toggle button and reports this state. */
+  selected?: boolean
+  onClick?: ButtonHTMLAttributes<HTMLButtonElement>['onClick']
+}
+
+export function Badge({ children, className, selected, onClick }: BadgeProps) {
+  if (selected === undefined) {
+    return <span className={cn(baseClasses, 'h-7', className)}>{children}</span>
+  }
+
+  return (
+    <button
+      type="button"
+      aria-pressed={selected}
+      onClick={onClick}
+      className={cn(
+        baseClasses,
+        'h-11 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        selected
+          ? 'border-transparent bg-primary text-primary-foreground'
+          : 'bg-background text-foreground hover:bg-muted',
+        className,
+      )}
+    >
+      {children}
+    </button>
+  )
+}
