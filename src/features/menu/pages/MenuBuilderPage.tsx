@@ -26,6 +26,8 @@ import {
   type Slots,
 } from '../slots'
 
+const hasDish = (slots: Slots) => slots.some((slot) => slot !== null)
+
 const emptySlots = (layout: MenuLayout): Slots =>
   Array.from({ length: slotCount(layout) }, () => null)
 
@@ -37,6 +39,7 @@ export function MenuBuilderPage() {
   const [pendingDish, setPendingDish] = useState<Recipe | null>(null)
   const [notice, setNotice] = useState('')
   const [draggedDish, setDraggedDish] = useState<Recipe | null>(null)
+  const [isExporting, setIsExporting] = useState(false)
 
   const sensors = useSensors(
     useSensor(MouseSensor, { activationConstraint: { distance: 6 } }),
@@ -68,6 +71,30 @@ export function MenuBuilderPage() {
     )
   }
 
+  async function exportPdf() {
+    setIsExporting(true)
+    setNotice('')
+    try {
+      // Loaded on demand: the PDF library and fonts are only needed here.
+      const { exportMenuToPdf } = await import('../pdf')
+      const { missingPhotos } = await exportMenuToPdf({
+        layout,
+        slots,
+        title,
+        subtitle,
+      })
+      if (missingPhotos.length > 0) {
+        setNotice(
+          `No photo for: ${missingPhotos.join(', ')}. A placeholder was printed instead.`,
+        )
+      }
+    } catch {
+      setNotice('The PDF could not be created. Please try again.')
+    } finally {
+      setIsExporting(false)
+    }
+  }
+
   function selectDish(dish: Recipe) {
     setNotice('')
     setPendingDish((current) => (current?.id === dish.id ? null : dish))
@@ -96,7 +123,12 @@ export function MenuBuilderPage() {
             Drag dishes onto the page, or tap a dish and then a slot.
           </p>
         </div>
-        <LayoutToggle value={layout} onChange={changeLayout} />
+        <div className="flex flex-wrap items-center gap-3">
+          <LayoutToggle value={layout} onChange={changeLayout} />
+          <Button onClick={exportPdf} disabled={isExporting || !hasDish(slots)}>
+            {isExporting ? 'Exporting…' : 'Export PDF'}
+          </Button>
+        </div>
       </header>
 
       <p role="status" className="mb-3 text-sm font-semibold text-foreground">

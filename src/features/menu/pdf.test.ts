@@ -1,9 +1,25 @@
-import { jsPDF } from 'jspdf'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Recipe } from '@/features/recipes/types'
 
 import { buildMenuPdf, menuFileName } from './pdf'
+
+// Records the text each page draws, on top of the real jsPDF.
+const drawn = vi.hoisted(() => ({ lines: [] as string[] }))
+vi.mock('jspdf', async (importOriginal) => {
+  const original = await importOriginal<typeof import('jspdf')>()
+  class RecordingPdf extends original.jsPDF {
+    constructor(...args: ConstructorParameters<typeof original.jsPDF>) {
+      super(...args)
+      const text = this.text.bind(this)
+      this.text = (content, ...rest) => {
+        drawn.lines.push(...[content].flat().map(String))
+        return text(content, ...rest)
+      }
+    }
+  }
+  return { ...original, jsPDF: RecordingPdf }
+})
 
 // Fonts and canvas photos need a browser; the layout code is what is tested.
 vi.mock('./pdfFonts', () => ({ registerMenuFonts: vi.fn() }))
@@ -11,6 +27,10 @@ const cropPhoto = vi.fn<(url: string) => Promise<string | null>>()
 vi.mock('./photoCrop', () => ({
   cropPhoto: (url: string) => cropPhoto(url),
 }))
+
+// A 1 x 1 pixel JPEG, so the real addImage has something to embed.
+const TINY_JPEG =
+  'data:image/jpeg;base64,/9j/4AAQSkZJRgABAQEASABIAAD/2wBDAP//////////////////////////////////////////////////////////////////////////////////////wgALCAABAAEBAREA/8QAFBABAAAAAAAAAAAAAAAAAAAAAP/aAAgBAQABPxA='
 
 function dish(overrides: Partial<Recipe>): Recipe {
   return {
@@ -25,15 +45,9 @@ function dish(overrides: Partial<Recipe>): Recipe {
   }
 }
 
-function drawnLines(text: { mock: { calls: unknown[][] } }): string[] {
-  return text.mock.calls.flatMap(([content]) =>
-    Array.isArray(content) ? content.map(String) : [String(content)],
-  )
-}
-
 beforeEach(() => {
-  cropPhoto.mockResolvedValue('data:image/jpeg;base64,AAAA')
-  vi.spyOn(jsPDF.prototype, 'addImage').mockReturnValue(new jsPDF())
+  drawn.lines = []
+  cropPhoto.mockResolvedValue(TINY_JPEG)
 })
 
 describe('menuFileName', () => {
@@ -52,25 +66,29 @@ describe('menuFileName', () => {
 
 describe('buildMenuPdf', () => {
   it('draws one A4 page with the title and dish names, Czech included', async () => {
-    const text = vi.spyOn(jsPDF.prototype, 'text')
-
     const { pdf, missingPhotos } = await buildMenuPdf({
       layout: 'pictures',
       title: 'Nedělní oběd',
       subtitle: '',
-      slots: [dish({ name: 'Svíčková na smetaně' }), null, null, null, null, null],
+      slots: [
+        dish({ name: 'Svíčková na smetaně' }),
+        null,
+        null,
+        null,
+        null,
+        null,
+      ],
     })
 
     expect(pdf.getNumberOfPages()).toBe(1)
     expect(pdf.internal.pageSize.getWidth()).toBeCloseTo(210)
     expect(pdf.internal.pageSize.getHeight()).toBeCloseTo(297)
-    expect(drawnLines(text)).toContain('Svíčková na smetaně')
-    expect(drawnLines(text)).toContain('Nedělní oběd')
+    expect(drawn.lines).toContain('Svíčková na smetaně')
+    expect(drawn.lines).toContain('Nedělní oběd')
     expect(missingPhotos).toEqual(['Svíčková na smetaně'])
   })
 
   it('cuts a long description with an ellipsis', async () => {
-    const text = vi.spyOn(jsPDF.prototype, 'text')
     const words = Array.from({ length: 200 }, () => 'slovo').join(' ')
 
     await buildMenuPdf({
@@ -80,7 +98,7 @@ describe('buildMenuPdf', () => {
       slots: [dish({ description: words }), null, null],
     })
 
-    const lines = drawnLines(text).filter((line) => line.startsWith('slovo'))
+    const lines = drawn.lines.filter((line) => line.startsWith('slovo'))
     expect(lines).toHaveLength(6)
     expect(lines[5]?.endsWith('…')).toBe(true)
   })
