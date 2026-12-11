@@ -1,4 +1,8 @@
-import { clearAuthToken, getAuthToken } from '@/shared/auth/token'
+import {
+  SessionExpiredError,
+  isSessionExpiredStatus,
+} from '@/shared/auth/sessionExpired'
+import { getAuthToken } from '@/shared/auth/token'
 
 export const BASE_URL = 'https://api.mike-le.info/api/places'
 export const DISHES_URL = 'https://api.mike-le.info/api/place-meals'
@@ -45,18 +49,11 @@ export async function parseJsonResponse<T>(response: Response): Promise<T> {
   return responseJson
 }
 
-function redirectToLogin(): void {
-  if (typeof window === 'undefined') return
-  if (window.location.pathname.startsWith('/auth')) return
-  const redirectPath = `${window.location.pathname}${window.location.search}`
-  const redirectQuery = new URLSearchParams({ redirect: redirectPath })
-  window.location.assign(`/auth?${redirectQuery.toString()}`)
-}
-
+// Throws when the login is no longer accepted, so the form can keep its values and go to login.
 export function handleProtectedAuthFailure(status: number): void {
-  if (status !== 401 && status !== 403) return
-  clearAuthToken()
-  redirectToLogin()
+  if (isSessionExpiredStatus(status)) {
+    throw new SessionExpiredError()
+  }
 }
 
 export async function parseProtectedJsonResponse<T>(

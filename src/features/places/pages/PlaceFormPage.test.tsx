@@ -5,6 +5,8 @@ import { Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
 import { PlaceFormPage } from './PlaceFormPage'
+import { RequireAuth } from '@/features/auth/components/RequireAuth'
+import { buildValidTestToken } from '@/test/jwt'
 import { renderWithProviders } from '@/test/render'
 import { server } from '@/test/server'
 
@@ -161,5 +163,70 @@ describe('PlaceFormPage', () => {
     expect(createdBody).toMatchObject({
       data: { name: 'Corner Cafe', tags: [], rating: 0, isFavorite: false },
     })
+  })
+
+  it('saves a draft and goes to login when the session expired, then restores the draft', async () => {
+    window.localStorage.setItem('lets-eat-auth-token', buildValidTestToken())
+    server.use(
+      http.post(`${API}/places`, () => new HttpResponse(null, { status: 401 })),
+    )
+    const user = userEvent.setup()
+
+    const renderCreateForm = () =>
+      renderWithProviders(
+        <Routes>
+          <Route path="/auth" element={<p>Login page</p>} />
+          <Route
+            path="/places/new"
+            element={
+              <RequireAuth>
+                <PlaceFormPage />
+              </RequireAuth>
+            }
+          />
+        </Routes>,
+        { route: '/places/new' },
+      )
+
+    const first = renderCreateForm()
+    await user.type(screen.getByPlaceholderText('Place name'), 'Corner Cafe')
+    await user.click(screen.getByRole('button', { name: 'Add place' }))
+
+    expect(await screen.findByText('Login page')).toBeInTheDocument()
+    expect(window.localStorage.getItem('lets-eat-auth-token')).toBeNull()
+    first.unmount()
+
+    window.localStorage.setItem('lets-eat-auth-token', buildValidTestToken())
+    renderCreateForm()
+
+    expect(screen.getByPlaceholderText('Place name')).toHaveValue('Corner Cafe')
+    expect(
+      screen.getByText('Your draft was restored, please submit again.'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows an error without leaving the form for a 403 with a valid session', async () => {
+    window.localStorage.setItem('lets-eat-auth-token', buildValidTestToken())
+    server.use(
+      http.post(`${API}/places`, () => new HttpResponse(null, { status: 403 })),
+    )
+    const user = userEvent.setup()
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/auth" element={<p>Login page</p>} />
+        <Route path="/places/new" element={<PlaceFormPage />} />
+      </Routes>,
+      { route: '/places/new' },
+    )
+
+    await user.type(screen.getByPlaceholderText('Place name'), 'Corner Cafe')
+    await user.click(screen.getByRole('button', { name: 'Add place' }))
+
+    expect(
+      await screen.findByText('Could not save. Please try again.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Login page')).not.toBeInTheDocument()
+    expect(window.localStorage.getItem('lets-eat-auth-token')).not.toBeNull()
   })
 })

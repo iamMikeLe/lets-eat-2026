@@ -5,6 +5,7 @@ import {
   useDeleteMealImage,
   useUploadMealImage,
 } from '@/features/recipes/hooks'
+import { SessionExpiredError } from '@/shared/auth/sessionExpired'
 import { compressImage } from '@/shared/lib/compressImage'
 
 // State and actions of the recipe image field: pick, compress, preview, remove, upload.
@@ -93,9 +94,11 @@ export function useRecipeImageField(savedImageUrl: string | undefined) {
       setIsUploadingImage(false)
       setUploadProgressPercent(100)
       return uploadedUrl
-    } catch {
-      setImageUploadError('Image upload failed. Please try again.')
+    } catch (error) {
       setIsUploadingImage(false)
+      // An expired login is handled by the form, which keeps its values for after login.
+      if (error instanceof SessionExpiredError) throw error
+      setImageUploadError('Image upload failed. Please try again.')
       return false
     }
   }
@@ -115,6 +118,7 @@ export function useRecipeImageField(savedImageUrl: string | undefined) {
 
   return {
     imagePreviewUrl,
+    hasSelectedImage: selectedImageFile !== null,
     isImageMarkedForRemoval,
     imageUploadError,
     isCompressingImage,

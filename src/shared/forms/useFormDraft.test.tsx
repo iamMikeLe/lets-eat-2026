@@ -1,0 +1,100 @@
+import { act, renderHook } from '@testing-library/react'
+import type { PropsWithChildren } from 'react'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { z } from 'zod'
+
+import { SessionExpiredError } from '@/shared/auth/sessionExpired'
+import { useFormDraft } from '@/shared/forms/useFormDraft'
+import { buildValidTestToken } from '@/test/jwt'
+
+const schema = z.object({ name: z.string() })
+const TOKEN_KEY = 'lets-eat-auth-token'
+
+function renderDraftHook(route: string) {
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+  )
+  return renderHook(() => useFormDraft(schema), { wrapper })
+}
+
+describe('useFormDraft', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear()
+  })
+
+  it('saves the values when the session expired, clears the token and restores them next time', async () => {
+    window.localStorage.setItem(TOKEN_KEY, buildValidTestToken())
+    const first = renderDraftHook('/recipes/new')
+
+    await act(() =>
+      first.result.current.submitGuarded({ name: 'Soup' }, false, () =>
+        Promise.reject(new SessionExpiredError()),
+      ),
+    )
+
+    expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull()
+    first.unmount()
+
+    const second = renderDraftHook('/recipes/new')
+    expect(second.result.current.draft).toEqual({ name: 'Soup' })
+    expect(second.result.current.notice).toBe(
+      'Your draft was restored, please submit again.',
+    )
+  })
+
+  it('asks to choose the photo again when one was selected', async () => {
+    const first = renderDraftHook('/places/new')
+    await act(() =>
+      first.result.current.submitGuarded({ name: 'Cafe' }, true, () =>
+        Promise.reject(new SessionExpiredError()),
+      ),
+    )
+    first.unmount()
+
+    const second = renderDraftHook('/places/new')
+    expect(second.result.current.notice).toBe(
+      'Your draft was restored, please submit again. Choose the photo again.',
+    )
+  })
+
+  it('ignores a draft saved for a different route and a corrupt draft', () => {
+    window.sessionStorage.setItem(
+      'lets-eat-draft:/recipes/new',
+      JSON.stringify({ values: { name: 'Soup' }, hadPhoto: false }),
+    )
+    window.sessionStorage.setItem('lets-eat-draft:/places/new', '{not json')
+
+    expect(renderDraftHook('/recipes/other').result.current.draft).toBeNull()
+    expect(renderDraftHook('/places/new').result.current.draft).toBeNull()
+  })
+
+  it('clearDraft removes the draft', () => {
+    window.sessionStorage.setItem(
+      'lets-eat-draft:/recipes/new',
+      JSON.stringify({ values: { name: 'Soup' }, hadPhoto: false }),
+    )
+    const { result } = renderDraftHook('/recipes/new')
+
+    act(() => result.current.clearDraft())
+
+    expect(window.sessionStorage.getItem('lets-eat-draft:/recipes/new')).toBe(
+      null,
+    )
+  })
+
+  it('shows an error and keeps the token for any other failure', async () => {
+    window.localStorage.setItem(TOKEN_KEY, buildValidTestToken())
+    const { result } = renderDraftHook('/recipes/new')
+
+    await act(() =>
+      result.current.submitGuarded({ name: 'Soup' }, false, () =>
+        Promise.reject(new Error('Request failed with status 403')),
+      ),
+    )
+
+    expect(result.current.submitError).toBe('Could not save. Please try again.')
+    expect(window.localStorage.getItem(TOKEN_KEY)).not.toBeNull()
+    expect(window.sessionStorage.length).toBe(0)
+  })
+})

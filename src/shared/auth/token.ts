@@ -1,6 +1,9 @@
 const AUTH_TOKEN_KEY = 'lets-eat-auth-token'
 export const AUTH_CHANGED_EVENT = 'lets-eat-auth-changed'
 
+// A token this close to its expiry counts as expired, so a request never starts with a dying token.
+const EXPIRY_MARGIN_MS = 30_000
+
 function dispatchAuthChangedEvent(): void {
   if (typeof window === 'undefined') {
     return
@@ -9,12 +12,48 @@ function dispatchAuthChangedEvent(): void {
   window.dispatchEvent(new Event(AUTH_CHANGED_EVENT))
 }
 
-export function getAuthToken(): string | null {
+// Reads the `exp` claim (seconds since epoch) of a JWT. For UX only: the server still decides.
+function readTokenExpiryMs(token: string): number | null {
+  const payloadPart = token.split('.')[1]
+  if (!payloadPart) {
+    return null
+  }
+
+  try {
+    const base64 = payloadPart.replace(/-/g, '+').replace(/_/g, '/')
+    const payload: unknown = JSON.parse(atob(base64))
+    if (
+      typeof payload === 'object' &&
+      payload !== null &&
+      'exp' in payload &&
+      typeof payload.exp === 'number'
+    ) {
+      return payload.exp * 1000
+    }
+  } catch {
+    return null
+  }
+
+  return null
+}
+
+// A malformed token, or one without an expiry, counts as expired.
+export function isAuthTokenExpired(token: string): boolean {
+  const expiryMs = readTokenExpiryMs(token)
+  return expiryMs === null || expiryMs - EXPIRY_MARGIN_MS <= Date.now()
+}
+
+function readStoredToken(): string | null {
   if (typeof window === 'undefined') {
     return null
   }
 
   return window.localStorage.getItem(AUTH_TOKEN_KEY)
+}
+
+export function getAuthToken(): string | null {
+  const token = readStoredToken()
+  return token && !isAuthTokenExpired(token) ? token : null
 }
 
 export function setAuthToken(token: string): void {
@@ -33,4 +72,12 @@ export function clearAuthToken(): void {
 
   window.localStorage.removeItem(AUTH_TOKEN_KEY)
   dispatchAuthChangedEvent()
+}
+
+export function clearAuthTokenIfExpired(): void {
+  const token = readStoredToken()
+
+  if (token !== null && isAuthTokenExpired(token)) {
+    clearAuthToken()
+  }
 }
