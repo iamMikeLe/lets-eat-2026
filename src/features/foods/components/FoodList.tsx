@@ -2,7 +2,8 @@ import { MapPin, Utensils } from 'lucide-react'
 import { Link } from 'react-router-dom'
 
 import type { FoodItem } from '@/features/foods/types'
-import { Card, CardContent } from '@/shared/components/ui/card'
+import { EmptyState } from '@/shared/components/EmptyState'
+import { Badge } from '@/shared/components/ui/badge'
 
 type FoodListProps = {
   foods: FoodItem[]
@@ -11,11 +12,11 @@ type FoodListProps = {
 export function FoodList({ foods }: FoodListProps) {
   if (!foods.length) {
     return (
-      <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          No foods yet. Add dishes to your places.
-        </CardContent>
-      </Card>
+      <EmptyState
+        icon={Utensils}
+        title="No foods yet"
+        text="Dishes you add to your places will show up here."
+      />
     )
   }
 
@@ -56,17 +57,20 @@ export function FoodList({ foods }: FoodListProps) {
             </div>
 
             <div className="flex flex-1 flex-col gap-2 p-4">
-              <h3 className="line-clamp-2 text-sm font-medium tracking-tight">
+              <h3 className="line-clamp-2 text-base font-semibold tracking-tight">
                 {food.description || 'Unnamed dish'}
               </h3>
 
               <p className="inline-flex items-center gap-1 text-xs text-muted-foreground">
                 <MapPin size={12} />
-                <span className="line-clamp-1">
-                  {food.placeName}
-                  {placeLocation ? ` · ${placeLocation}` : ''}
-                </span>
+                <span className="line-clamp-1">{food.placeName}</span>
               </p>
+
+              {placeLocation ? (
+                <div className="mt-1 flex flex-wrap gap-1.5">
+                  <Badge>{placeLocation}</Badge>
+                </div>
+              ) : null}
             </div>
           </Link>
         )

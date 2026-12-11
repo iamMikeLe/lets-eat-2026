@@ -60,23 +60,29 @@ export function AuthPage() {
             </div>
           </div>
         ) : (
-          <form onSubmit={onSubmit} className="space-y-3">
-            <Input
-              value={identifier}
-              onChange={(event) => setIdentifier(event.target.value)}
-              placeholder="Email or username"
-              autoComplete="username"
-            />
-            <Input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Password"
-              autoComplete="current-password"
-            />
+          <form onSubmit={onSubmit} className="space-y-4">
+            <label className="block space-y-1.5 text-sm font-medium">
+              Email or username
+              <Input
+                value={identifier}
+                onChange={(event) => setIdentifier(event.target.value)}
+                autoComplete="username"
+              />
+            </label>
+            <label className="block space-y-1.5 text-sm font-medium">
+              Password
+              <Input
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+              />
+            </label>
 
             {errorMessage ? (
-              <p className="text-xs text-red-600">{errorMessage}</p>
+              <p role="alert" className="text-sm font-medium text-destructive">
+                {errorMessage}
+              </p>
             ) : null}
 
             <Button type="submit" disabled={isLoading}>

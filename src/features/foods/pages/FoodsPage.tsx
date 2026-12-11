@@ -40,6 +40,7 @@ export function FoodsPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search foods by description or place"
+                aria-label="Search foods"
               />
               <Button
                 type="button"
@@ -58,11 +59,26 @@ export function FoodsPage() {
           </div>
 
           {foodsQuery.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading foods...</p>
+            <p role="status" className="text-sm text-muted-foreground">
+              Loading foods...
+            </p>
           ) : null}
 
           {foodsQuery.isError ? (
-            <p className="text-sm text-red-600">Could not load foods.</p>
+            <div
+              role="alert"
+              className="flex flex-col items-start gap-3 rounded-lg border border-destructive/40 bg-card p-4 sm:flex-row sm:items-center"
+            >
+              <p className="flex-1 text-sm font-medium text-destructive">
+                Could not load foods.
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => void foodsQuery.refetch()}
+              >
+                Try again
+              </Button>
+            </div>
           ) : null}
 
           {!foodsQuery.isLoading && !foodsQuery.isError ? (

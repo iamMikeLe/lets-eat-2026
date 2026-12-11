@@ -1,0 +1,66 @@
+import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { Route, Routes, useLocation } from 'react-router-dom'
+import { describe, expect, it } from 'vitest'
+
+import { AuthPage } from './AuthPage'
+import { buildValidTestToken } from '@/test/jwt'
+import { renderWithProviders } from '@/test/render'
+import { server } from '@/test/server'
+
+const LOGIN_URL = 'https://api.mike-le.info/api/auth/local'
+
+function LocationProbe() {
+  const location = useLocation()
+  return <p>Now at {`${location.pathname}${location.search}`}</p>
+}
+
+function renderLogin(route: string) {
+  return renderWithProviders(
+    <Routes>
+      <Route path="/auth" element={<AuthPage />} />
+      <Route path="*" element={<LocationProbe />} />
+    </Routes>,
+    { route },
+  )
+}
+
+describe('AuthPage', () => {
+  it('sends the user back to the page named in ?redirect= after login', async () => {
+    server.use(
+      http.post(LOGIN_URL, () =>
+        HttpResponse.json({ jwt: buildValidTestToken() }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderLogin(`/auth?redirect=${encodeURIComponent('/places/new?copy=1')}`)
+
+    await user.type(screen.getByLabelText('Email or username'), 'mike')
+    await user.type(screen.getByLabelText('Password'), 'secret')
+    await user.click(screen.getByRole('button', { name: 'Login' }))
+
+    expect(
+      await screen.findByText('Now at /places/new?copy=1'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows an error for a wrong password and keeps the email', async () => {
+    server.use(
+      http.post(LOGIN_URL, () =>
+        HttpResponse.json({ error: 'invalid' }, { status: 400 }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderLogin('/auth')
+
+    await user.type(screen.getByLabelText('Email or username'), 'mike')
+    await user.type(screen.getByLabelText('Password'), 'wrong')
+    await user.click(screen.getByRole('button', { name: 'Login' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Authentication failed',
+    )
+    expect(screen.getByLabelText('Email or username')).toHaveValue('mike')
+  })
+})
