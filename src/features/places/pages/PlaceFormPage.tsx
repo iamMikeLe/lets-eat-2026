@@ -9,6 +9,7 @@ import {
 } from '@/features/places/components/PlaceImageField'
 import {
   buildPlacePayload,
+  placeDraftSchema,
   placeSchema,
   type PlaceFormData,
 } from '@/features/places/placeForm'
@@ -36,7 +37,7 @@ export function PlaceFormPage() {
   const deleteImageMutation = useDeletePlaceImage()
 
   const { draft, notice, submitError, submitGuarded, saveDraft, clearDraft } =
-    useFormDraft(placeSchema)
+    useFormDraft(placeDraftSchema)
 
   const [imageSelection, setImageSelection] = useState<PlaceImageSelection>({
     file: null,
@@ -62,7 +63,7 @@ export function PlaceFormPage() {
     },
   })
 
-  useDraftAutosave(form, saveDraft, imageSelection.file !== null)
+  useDraftAutosave(form, saveDraft, clearDraft, imageSelection.file !== null)
 
   useEffect(() => {
     if (isEditMode && placeQuery.data) {
@@ -114,6 +115,7 @@ export function PlaceFormPage() {
 
     if (isEditMode && placeId) {
       await updatePlaceMutation.mutateAsync(payload)
+      clearDraft()
 
       if (currentImageUrl && currentImageUrl !== nextImageUrl) {
         try {
@@ -126,7 +128,6 @@ export function PlaceFormPage() {
         }
       }
 
-      clearDraft()
       navigate(`/places/${placeId}`)
       return
     }

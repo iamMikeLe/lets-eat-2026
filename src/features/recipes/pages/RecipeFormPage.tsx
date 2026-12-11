@@ -26,6 +26,9 @@ const recipeSchema = z.object({
 
 type RecipeFormData = z.infer<typeof recipeSchema>
 
+// A draft may be unfinished, so it is only checked for shape, not for the form's rules.
+const recipeDraftSchema = recipeSchema.extend({ name: z.string() })
+
 export function RecipeFormPage() {
   const { recipeId } = useParams()
   const isEditMode = Boolean(recipeId)
@@ -36,7 +39,7 @@ export function RecipeFormPage() {
   const updateRecipeMutation = useUpdateRecipe(recipeId ?? '')
   const image = useRecipeImageField(recipeQuery.data?.imageUrl)
   const { draft, notice, submitError, submitGuarded, saveDraft, clearDraft } =
-    useFormDraft(recipeSchema)
+    useFormDraft(recipeDraftSchema)
 
   const form = useForm<RecipeFormData>({
     resolver: zodResolver(recipeSchema),
@@ -50,7 +53,7 @@ export function RecipeFormPage() {
     },
   })
 
-  useDraftAutosave(form, saveDraft, image.hasSelectedImage)
+  useDraftAutosave(form, saveDraft, clearDraft, image.hasSelectedImage)
 
   useEffect(() => {
     if (isEditMode && recipeQuery.data) {
@@ -105,6 +108,7 @@ export function RecipeFormPage() {
 
     if (isEditMode && recipeId) {
       await updateRecipeMutation.mutateAsync(payload)
+      clearDraft()
 
       if (currentImageUrl && currentImageUrl !== nextImageUrl) {
         const wasDeleted = await image.deleteReplacedImage(currentImageUrl)
@@ -112,7 +116,6 @@ export function RecipeFormPage() {
         if (!wasDeleted) return
       }
 
-      clearDraft()
       navigate(`/recipes/${recipeId}`)
       return
     }

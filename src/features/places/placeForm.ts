@@ -16,6 +16,9 @@ export const placeSchema = z.object({
 
 export type PlaceFormData = z.infer<typeof placeSchema>
 
+// A draft may be unfinished, so it is only checked for shape, not for the form's rules.
+export const placeDraftSchema = placeSchema.extend({ name: z.string() })
+
 function parseOptionalNumber(value?: string): number | null {
   if (!value?.trim()) return null
   const next = Number(value)

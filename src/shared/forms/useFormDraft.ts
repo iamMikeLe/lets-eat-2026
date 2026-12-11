@@ -1,10 +1,10 @@
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import type { FieldValues, UseFormReturn } from 'react-hook-form'
 import { useLocation } from 'react-router-dom'
 import { z } from 'zod'
 
 import { SessionExpiredError } from '@/shared/auth/sessionExpired'
-import { clearAuthToken } from '@/shared/auth/token'
+import { clearAuthToken, getAuthToken } from '@/shared/auth/token'
 
 const DRAFT_KEY_PREFIX = 'lets-eat-draft:'
 const RESTORED_NOTICE = 'Your draft was restored, please submit again.'
@@ -88,13 +88,31 @@ export function useFormDraft<Values>(valuesSchema: z.ZodType<Values>) {
   }
 }
 
-// Saves the form as a draft while the user types, so nothing is lost when the login expires
-// and the form closes before a submit. Programmatic resets (loading a saved record) are skipped.
+// Saves the form as a draft while the user types or picks a photo, so nothing is lost when the
+// login expires and the form closes before a submit. Programmatic resets (loading a saved
+// record) are skipped. Leaving the form while still logged in drops the draft; when the session
+// ended, the token is already gone at that point and the draft stays for after login.
 export function useDraftAutosave<Values extends FieldValues>(
   form: UseFormReturn<Values>,
   saveDraft: (values: Values, hasSelectedPhoto: boolean) => void,
+  clearDraft: () => void,
   hasSelectedPhoto: boolean,
 ) {
+  const latest = useRef({ saveDraft, clearDraft })
+  useEffect(() => {
+    latest.current = { saveDraft, clearDraft }
+  })
+
+  useEffect(() => {
+    return () => {
+      if (getAuthToken() !== null) latest.current.clearDraft()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (hasSelectedPhoto) latest.current.saveDraft(form.getValues(), true)
+  }, [form, hasSelectedPhoto])
+
   useEffect(() => {
     const subscription = form.watch((_values, { name }) => {
       if (name) saveDraft(form.getValues(), hasSelectedPhoto)
