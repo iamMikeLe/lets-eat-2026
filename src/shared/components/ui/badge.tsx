@@ -8,10 +8,14 @@ const baseClasses =
 type BadgeProps = {
   children: ReactNode
   className?: string
-  /** When given, the badge is a toggle button and reports this state. */
-  selected?: boolean
-  onClick?: ButtonHTMLAttributes<HTMLButtonElement>['onClick']
-}
+} & (
+  | { selected?: undefined; onClick?: undefined }
+  /** A toggle button: `selected` is required whenever `onClick` is given. */
+  | {
+      selected: boolean
+      onClick?: ButtonHTMLAttributes<HTMLButtonElement>['onClick']
+    }
+)
 
 export function Badge({ children, className, selected, onClick }: BadgeProps) {
   if (selected === undefined) {
