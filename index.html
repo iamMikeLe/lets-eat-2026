@@ -6,7 +6,12 @@
       // Same rule as applyStartingTheme in src/shared/theme/theme.ts (storage key: lets-eat-theme).
       // Runs before first paint so a saved dark theme never flashes light.
       ;(function () {
-        var saved = localStorage.getItem('lets-eat-theme')
+        var saved = null
+        try {
+          saved = localStorage.getItem('lets-eat-theme')
+        } catch (error) {
+          // Storage is blocked; follow the system theme.
+        }
         var dark =
           saved === 'dark' ||
           (saved !== 'light' &&

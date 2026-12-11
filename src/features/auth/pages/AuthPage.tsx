@@ -3,6 +3,7 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/useAuth'
+import { AuthStorageUnavailableError } from '@/shared/auth/token'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
@@ -26,8 +27,12 @@ export function AuthPage() {
     try {
       await login(identifier, password)
       navigate(redirectPath)
-    } catch {
-      setErrorMessage('Authentication failed. Please check credentials.')
+    } catch (error) {
+      setErrorMessage(
+        error instanceof AuthStorageUnavailableError
+          ? 'Your browser is blocking storage, so the login cannot be kept. Allow site storage and try again.'
+          : 'Authentication failed. Please check credentials.',
+      )
       setIsLoading(false)
       return
     }
