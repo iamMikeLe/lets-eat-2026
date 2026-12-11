@@ -15,14 +15,14 @@ export type Recipe = {
 
 export type RecipePayload = {
   name: string
-  description?: string
+  description?: string | null
   tags?: string[]
   rating?: number
   isFavorite?: boolean
   imageUrl?: string | null
-  prepTime?: number
-  cookTime?: number
-  servings?: number
+  prepTime?: number | null
+  cookTime?: number | null
+  servings?: number | null
   ingredients?: string[]
   instructions?: string[]
 }

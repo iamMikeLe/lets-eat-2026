@@ -32,10 +32,10 @@ const placeSchema = z.object({
 
 type PlaceFormData = z.infer<typeof placeSchema>
 
-function parseOptionalNumber(value?: string): number | undefined {
-  if (!value?.trim()) return undefined
+function parseOptionalNumber(value?: string): number | null {
+  if (!value?.trim()) return null
   const next = Number(value)
-  return Number.isFinite(next) ? next : undefined
+  return Number.isFinite(next) ? next : null
 }
 
 export function PlaceFormPage() {
@@ -117,9 +117,9 @@ export function PlaceFormPage() {
 
     const payload = {
       name: values.name,
-      address: values.address?.trim() || undefined,
-      city: values.city?.trim() || undefined,
-      country: values.country?.trim() || undefined,
+      address: values.address?.trim() || null,
+      city: values.city?.trim() || null,
+      country: values.country?.trim() || null,
       tags: values.tags
         ? values.tags
             .split(',')
@@ -127,9 +127,9 @@ export function PlaceFormPage() {
             .filter(Boolean)
         : [],
       rating: parseOptionalNumber(values.rating) ?? 0,
-      description: values.description?.trim() || undefined,
+      description: values.description?.trim() || null,
       priceLevel: parseOptionalNumber(values.priceLevel),
-      visitedAt: values.visitedAt?.trim() || undefined,
+      visitedAt: values.visitedAt?.trim() || null,
       coverImageUrl: nextImageUrl,
     }
 

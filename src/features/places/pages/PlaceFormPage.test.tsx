@@ -104,4 +104,62 @@ describe('PlaceFormPage', () => {
     expect(nameInput).toHaveValue('Old Noodle House II')
     expect(wasSaved).toBe(false)
   })
+
+  it('sends null for cleared optional fields and leaves out fields the form does not show', async () => {
+    let savedBody: unknown
+    server.use(
+      http.get(`${API}/places/abc`, () => HttpResponse.json(existingPlace)),
+      http.put(`${API}/places/abc`, async ({ request }) => {
+        savedBody = await request.json()
+        return HttpResponse.json(existingPlace)
+      }),
+    )
+    const user = userEvent.setup()
+    renderEditForm()
+
+    const cityInput = await screen.findByPlaceholderText('City')
+    await waitFor(() => expect(cityInput).toHaveValue('Hanoi'))
+    await user.clear(cityInput)
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText('Place detail')).toBeInTheDocument()
+    expect(savedBody).toMatchObject({
+      data: {
+        city: null,
+        address: null,
+        country: null,
+        description: null,
+        visitedAt: null,
+        priceLevel: null,
+      },
+    })
+    expect(JSON.stringify(savedBody)).not.toMatch(/isFavorite|placeMeals/)
+  })
+
+  it('creates a place with empty optional fields', async () => {
+    let createdBody: unknown
+    server.use(
+      http.post(`${API}/places`, async ({ request }) => {
+        createdBody = await request.json()
+        return HttpResponse.json(existingPlace)
+      }),
+    )
+    const user = userEvent.setup()
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/places/new" element={<PlaceFormPage />} />
+        <Route path="/places/:placeId" element={<p>Place detail</p>} />
+      </Routes>,
+      { route: '/places/new' },
+    )
+
+    await user.type(screen.getByPlaceholderText('Place name'), 'Corner Cafe')
+    await user.click(screen.getByRole('button', { name: 'Add place' }))
+
+    expect(await screen.findByText('Place detail')).toBeInTheDocument()
+    expect(createdBody).toMatchObject({
+      data: { name: 'Corner Cafe', tags: [], rating: 0, isFavorite: false },
+    })
+  })
 })

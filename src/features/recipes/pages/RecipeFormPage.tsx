@@ -69,11 +69,11 @@ export function RecipeFormPage() {
   const onSubmit = async (values: RecipeFormData) => {
     const parseOptionalNumber = (value?: string) => {
       if (!value?.trim()) {
-        return undefined
+        return null
       }
 
       const nextValue = Number(value)
-      return Number.isFinite(nextValue) ? nextValue : undefined
+      return Number.isFinite(nextValue) ? nextValue : null
     }
 
     const currentImageUrl = recipeQuery.data?.imageUrl
@@ -83,7 +83,7 @@ export function RecipeFormPage() {
 
     const payload = {
       name: values.name,
-      description: values.description?.trim() ? values.description : undefined,
+      description: values.description?.trim() ? values.description : null,
       tags: values.tags
         ? values.tags
             .split(',')

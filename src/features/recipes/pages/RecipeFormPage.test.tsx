@@ -109,4 +109,70 @@ describe('RecipeFormPage', () => {
     expect(wasRecipeSaved).toBe(false)
     expect(screen.queryByText('Recipe detail page')).not.toBeInTheDocument()
   })
+
+  it('sends null for cleared optional fields and leaves out fields the form does not show', async () => {
+    let savedBody: unknown
+    server.use(
+      http.get(`${MEALS_URL}/r1`, () =>
+        HttpResponse.json({ data: existingRecipe }),
+      ),
+      http.put(`${MEALS_URL}/r1`, async ({ request }) => {
+        savedBody = await request.json()
+        return HttpResponse.json({ data: existingRecipe })
+      }),
+    )
+    const user = userEvent.setup()
+
+    renderEditForm()
+
+    const descriptionInput =
+      await screen.findByPlaceholderText('Recipe description')
+    await waitFor(() => expect(descriptionInput).toHaveValue('Warm and simple'))
+    await user.clear(descriptionInput)
+    await user.clear(screen.getByPlaceholderText('Prep min'))
+    await user.clear(screen.getByPlaceholderText('Cook min'))
+    await user.clear(screen.getByPlaceholderText('Servings'))
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(await screen.findByText('Recipe detail page')).toBeInTheDocument()
+    expect(savedBody).toMatchObject({
+      data: {
+        description: null,
+        prepTime: null,
+        cookTime: null,
+        servings: null,
+      },
+    })
+    expect(savedBody).not.toMatchObject({ data: { ingredients: [] } })
+    expect(JSON.stringify(savedBody)).not.toMatch(
+      /ingredients|instructions|isFavorite/,
+    )
+  })
+
+  it('creates a recipe with empty optional fields', async () => {
+    let createdBody: unknown
+    server.use(
+      http.post(MEALS_URL, async ({ request }) => {
+        createdBody = await request.json()
+        return HttpResponse.json({ data: { ...existingRecipe, id: 2 } })
+      }),
+    )
+    const user = userEvent.setup()
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/recipes/new" element={<RecipeFormPage />} />
+        <Route path="/recipes/:recipeId" element={<p>Recipe detail page</p>} />
+      </Routes>,
+      { route: '/recipes/new' },
+    )
+
+    await user.type(screen.getByPlaceholderText('Meal name'), 'Plain rice')
+    await user.click(screen.getByRole('button', { name: 'Create recipe' }))
+
+    expect(await screen.findByText('Recipe detail page')).toBeInTheDocument()
+    expect(createdBody).toMatchObject({
+      data: { name: 'Plain rice', tags: [], rating: 0, isFavorite: false },
+    })
+  })
 })

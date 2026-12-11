@@ -30,15 +30,15 @@ export type Place = {
 
 export type PlacePayload = {
   name: string
-  address?: string
-  city?: string
-  country?: string
+  address?: string | null
+  city?: string | null
+  country?: string | null
   tags?: string[]
   rating?: number
-  description?: string
+  description?: string | null
   isFavorite?: boolean
-  visitedAt?: string
-  priceLevel?: number
+  visitedAt?: string | null
+  priceLevel?: number | null
   coverImageUrl?: string | null
 }
 
