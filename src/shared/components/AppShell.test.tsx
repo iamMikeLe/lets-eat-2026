@@ -3,6 +3,7 @@ import { http, HttpResponse } from 'msw'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppRouter } from '@/routes'
+import { setAuthToken } from '@/shared/auth/token'
 import { renderWithProviders } from '@/test/render'
 import { server } from '@/test/server'
 
@@ -44,7 +45,7 @@ describe('AppShell', () => {
 
   it('links Add to the new-place form in the places section', () => {
     mockApi()
-    window.localStorage.setItem('lets-eat-auth-token', 'token')
+    setAuthToken('token')
 
     renderWithProviders(<AppRouter />, { route: '/places' })
 

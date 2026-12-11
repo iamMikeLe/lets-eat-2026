@@ -32,14 +32,11 @@ export function AppHeader() {
   return (
     <header className="sticky top-0 z-20 border-b border-border/60 bg-background/80 backdrop-blur-md">
       <div className="mx-auto flex w-full max-w-5xl items-center gap-3 px-4 py-3 sm:px-6">
-        <Link
-          to="/recipes"
-          aria-label="Home"
-          className="flex items-center gap-2"
-        >
+        <Link to="/recipes" className="flex items-center gap-2">
           <span className="inline-flex h-11 w-11 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <Utensils size={18} />
           </span>
+          <span className="sr-only sm:hidden">Eat with Mike, home</span>
           <span className="hidden flex-col leading-tight sm:flex">
             <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
               Eat with
