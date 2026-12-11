@@ -3,6 +3,8 @@ export type LoadedImage = {
   format: 'JPEG' | 'PNG'
   width: number
   height: number
+  // The decoded picture, so callers can draw it without decoding again.
+  element: HTMLImageElement
 }
 
 async function blobToDataUrl(blob: Blob): Promise<string> {
@@ -14,13 +16,10 @@ async function blobToDataUrl(blob: Blob): Promise<string> {
   })
 }
 
-async function readImageDimensions(
-  dataUrl: string,
-): Promise<{ width: number; height: number }> {
+async function decodeImage(dataUrl: string): Promise<HTMLImageElement> {
   return new Promise((resolve, reject) => {
     const img = new Image()
-    img.onload = () =>
-      resolve({ width: img.naturalWidth, height: img.naturalHeight })
+    img.onload = () => resolve(img)
     img.onerror = () => reject(new Error('Failed to decode image'))
     img.src = dataUrl
   })
@@ -33,9 +32,15 @@ export async function loadImage(url: string): Promise<LoadedImage | null> {
     if (!response.ok) return null
     const blob = await response.blob()
     const dataUrl = await blobToDataUrl(blob)
-    const { width, height } = await readImageDimensions(dataUrl)
+    const element = await decodeImage(dataUrl)
     const format: 'JPEG' | 'PNG' = blob.type.includes('png') ? 'PNG' : 'JPEG'
-    return { dataUrl, format, width, height }
+    return {
+      dataUrl,
+      format,
+      width: element.naturalWidth,
+      height: element.naturalHeight,
+      element,
+    }
   } catch {
     return null
   }

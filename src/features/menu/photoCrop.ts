@@ -6,13 +6,26 @@ import { PAPER, PHOTO_RADIUS_MM, type Rect } from './layout'
 const PIXELS_PER_MM = 10
 const JPEG_QUALITY = 0.85
 
-function decode(dataUrl: string): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const image = new Image()
-    image.onload = () => resolve(image)
-    image.onerror = () => reject(new Error('Failed to decode image'))
-    image.src = dataUrl
-  })
+// Where an image of the given size lands on a canvas that fills `frame`: the
+// canvas size in pixels, and the image scaled to cover it and centred.
+export function coverCrop(
+  frame: Rect,
+  imageWidth: number,
+  imageHeight: number,
+) {
+  const width = Math.round(frame.width * PIXELS_PER_MM)
+  const height = Math.round(frame.height * PIXELS_PER_MM)
+  const scale = Math.max(width / imageWidth, height / imageHeight)
+  const drawWidth = imageWidth * scale
+  const drawHeight = imageHeight * scale
+  return {
+    width,
+    height,
+    drawX: (width - drawWidth) / 2,
+    drawY: (height - drawHeight) / 2,
+    drawWidth,
+    drawHeight,
+  }
 }
 
 // The photo cut to the frame (centre crop, rounded corners) at print
@@ -25,9 +38,11 @@ export async function cropPhoto(
   if (!loaded) return null
 
   try {
-    const image = await decode(loaded.dataUrl)
-    const width = Math.round(frame.width * PIXELS_PER_MM)
-    const height = Math.round(frame.height * PIXELS_PER_MM)
+    const { width, height, drawX, drawY, drawWidth, drawHeight } = coverCrop(
+      frame,
+      loaded.width,
+      loaded.height,
+    )
     const canvas = document.createElement('canvas')
     canvas.width = width
     canvas.height = height
@@ -40,20 +55,7 @@ export async function cropPhoto(
     context.beginPath()
     context.roundRect(0, 0, width, height, PHOTO_RADIUS_MM * PIXELS_PER_MM)
     context.clip()
-
-    const scale = Math.max(
-      width / image.naturalWidth,
-      height / image.naturalHeight,
-    )
-    const drawWidth = image.naturalWidth * scale
-    const drawHeight = image.naturalHeight * scale
-    context.drawImage(
-      image,
-      (width - drawWidth) / 2,
-      (height - drawHeight) / 2,
-      drawWidth,
-      drawHeight,
-    )
+    context.drawImage(loaded.element, drawX, drawY, drawWidth, drawHeight)
     return canvas.toDataURL('image/jpeg', JPEG_QUALITY)
   } catch {
     return null

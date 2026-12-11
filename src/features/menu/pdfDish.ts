@@ -5,6 +5,12 @@ import type { Recipe } from '@/features/recipes/types'
 import {
   DESCRIPTION_LINE_HEIGHT,
   DESCRIPTION_MAX_LINES,
+  DESCRIPTION_NAME_LINE_HEIGHT,
+  INITIAL_SIZE_MM,
+  NAME_OFFSET_MM,
+  PICTURE_NAME_LINE_HEIGHT,
+  TAG_LETTER_SPACING_EM,
+  TEXT_GAP_MM,
   NAME_MAX_LINES,
   PAPER,
   PHOTO_RADIUS_MM,
@@ -21,28 +27,26 @@ import {
   type Face,
 } from './pdfDraw'
 
-const TEXT_GAP_MM = 1.5
-
 const pictureName: Face = {
   family: MENU_FONTS.heading,
   style: 'normal',
   sizeMm: TYPE_MM.pictureName,
   color: PAPER.text,
-  lineHeight: 1.2,
+  lineHeight: PICTURE_NAME_LINE_HEIGHT,
 }
 const descriptionName: Face = {
   family: MENU_FONTS.heading,
   style: 'bold',
   sizeMm: TYPE_MM.descriptionName,
   color: PAPER.text,
-  lineHeight: 1.15,
+  lineHeight: DESCRIPTION_NAME_LINE_HEIGHT,
 }
 const tags: Face = {
   family: MENU_FONTS.text,
   style: 'normal',
   sizeMm: TYPE_MM.tags,
   color: PAPER.mutedText,
-  letterSpacing: 0.08,
+  letterSpacing: TAG_LETTER_SPACING_EM,
 }
 const description: Face = {
   family: MENU_FONTS.text,
@@ -54,7 +58,7 @@ const description: Face = {
 const initial: Face = {
   family: MENU_FONTS.heading,
   style: 'normal',
-  sizeMm: 14,
+  sizeMm: INITIAL_SIZE_MM,
   color: PAPER.mutedText,
   lineHeight: 1,
 }
@@ -147,7 +151,7 @@ export function drawDishText(
       pictureName,
       lines,
       parts.slot.x + parts.slot.width / 2,
-      parts.slot.y + parts.photo.height + 2,
+      parts.slot.y + parts.photo.height + NAME_OFFSET_MM,
       'center',
     )
     return

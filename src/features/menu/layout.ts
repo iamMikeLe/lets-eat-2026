@@ -59,6 +59,18 @@ export const DESCRIPTION_MAX_LINES = 6
 export const NAME_MAX_LINES = 2
 export const PHOTO_RADIUS_MM = 2
 
+// Spacing shared by the preview and the PDF.
+export const NAME_OFFSET_MM = 2
+export const TEXT_GAP_MM = 1.5
+export const PICTURE_NAME_LINE_HEIGHT = 1.2
+export const DESCRIPTION_NAME_LINE_HEIGHT = 1.15
+export const TAG_LETTER_SPACING_EM = 0.08
+export const INITIAL_SIZE_MM = 14
+export const DIVIDER_ARM_MM = 20
+export const DIVIDER_GAP_MM = 2
+export const DIVIDER_GLYPH_MM = 3
+export const FOOTER_PADDING_MM = 2
+
 export const PAPER = {
   background: '#FBF7F0',
   text: '#3B2A1E',

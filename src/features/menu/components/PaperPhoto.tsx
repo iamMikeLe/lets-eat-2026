@@ -1,6 +1,6 @@
 import type { Recipe } from '@/features/recipes/types'
 
-import { PAPER, PHOTO_RADIUS_MM } from '../layout'
+import { INITIAL_SIZE_MM, PAPER, PHOTO_RADIUS_MM } from '../layout'
 import { mm } from '../paper'
 
 type PaperPhotoProps = { dish: Recipe }
@@ -14,7 +14,7 @@ export function PaperPhoto({ dish }: PaperPhotoProps) {
         background: PAPER.placeholder,
         color: PAPER.mutedText,
         borderRadius: mm(PHOTO_RADIUS_MM),
-        fontSize: mm(14),
+        fontSize: mm(INITIAL_SIZE_MM),
       }}
     >
       {dish.imageUrl ? (

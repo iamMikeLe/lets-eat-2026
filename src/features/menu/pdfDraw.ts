@@ -33,14 +33,14 @@ export function lineHeightMm(face: Face): number {
   return face.sizeMm * (face.lineHeight ?? ascent + descent)
 }
 
-export function applyFace(pdf: jsPDF, face: Face): void {
+function applyFace(pdf: jsPDF, face: Face): void {
   pdf.setFont(face.family, face.style)
   pdf.setFontSize(face.sizeMm * POINTS_PER_MM)
   pdf.setTextColor(face.color)
   pdf.setCharSpace((face.letterSpacing ?? 0) * face.sizeMm)
 }
 
-export function measureWith(pdf: jsPDF, face: Face): Measure {
+function measureWith(pdf: jsPDF, face: Face): Measure {
   applyFace(pdf, face)
   const extra = (face.letterSpacing ?? 0) * face.sizeMm
   return (text) => pdf.getTextWidth(text) + extra * text.length

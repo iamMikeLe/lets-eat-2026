@@ -3,7 +3,11 @@ import { jsPDF } from 'jspdf'
 import type { Recipe } from '@/features/recipes/types'
 
 import {
+  DIVIDER_ARM_MM,
+  DIVIDER_GAP_MM,
+  DIVIDER_GLYPH_MM,
   DIVIDER_RECT,
+  FOOTER_PADDING_MM,
   FOOTER_RECT,
   PAGE_HEIGHT_MM,
   PAGE_WIDTH_MM,
@@ -60,7 +64,7 @@ const footerFace: Face = {
 export function menuFileName(title: string, date: Date = new Date()): string {
   const slug = title
     .normalize('NFD')
-    .replace(/[̀-ͯ]/g, '')
+    .replace(/[\u0300-\u036f]/g, '')
     .toLowerCase()
     .replace(/[^a-z0-9]+/g, '-')
     .replace(/^-+|-+$/g, '')
@@ -95,9 +99,9 @@ function drawCentredLine(pdf: jsPDF, face: Face, text: string, box: Rect) {
 function drawDivider(pdf: jsPDF): void {
   const centreX = DIVIDER_RECT.x + DIVIDER_RECT.width / 2
   const centreY = DIVIDER_RECT.y + DIVIDER_RECT.height / 2
-  const diamond = 1.2
-  const gap = 2
-  const arm = 20
+  const diamond = DIVIDER_GLYPH_MM * 0.4
+  const gap = DIVIDER_GAP_MM
+  const arm = DIVIDER_ARM_MM
 
   drawRule(pdf, centreX - diamond - gap - arm, centreX - diamond - gap, centreY)
   drawRule(pdf, centreX + diamond + gap, centreX + diamond + gap + arm, centreY)
@@ -137,7 +141,7 @@ function drawFrame(pdf: jsPDF, menu: MenuDocument): void {
     footerFace,
     ['Eat with Mike'],
     FOOTER_RECT.x + FOOTER_RECT.width / 2,
-    FOOTER_RECT.y + 2,
+    FOOTER_RECT.y + FOOTER_PADDING_MM,
     'center',
   )
 }
