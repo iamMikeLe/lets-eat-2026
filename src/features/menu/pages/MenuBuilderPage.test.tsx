@@ -1,0 +1,111 @@
+import { screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { http, HttpResponse } from 'msw'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import { AppRouter } from '@/routes'
+import { renderWithProviders } from '@/test/render'
+import { server } from '@/test/server'
+
+const MEALS_URL = 'https://api.mike-le.info/api/meals'
+
+function mealsResponse(names: string[]) {
+  return HttpResponse.json({
+    data: names.map((name, index) => ({
+      id: index + 1,
+      documentId: `r${index + 1}`,
+      name,
+      description: `About ${name}`,
+      tags: [],
+    })),
+    meta: {
+      pagination: { page: 1, pageSize: 12, pageCount: 1, total: names.length },
+    },
+  })
+}
+
+beforeEach(() => {
+  vi.stubGlobal('matchMedia', vi.fn().mockReturnValue({ matches: false }))
+  vi.stubGlobal(
+    'IntersectionObserver',
+    class {
+      observe() {}
+      disconnect() {}
+    },
+  )
+})
+
+async function openMenu(names: string[]) {
+  server.use(http.get(MEALS_URL, () => mealsResponse(names)))
+  renderWithProviders(<AppRouter />, { route: '/menu' })
+  await screen.findByRole('button', { name: names[0] })
+  return userEvent.setup()
+}
+
+describe('MenuBuilderPage', () => {
+  it('is public and links to Menu from the navigation', async () => {
+    await openMenu(['Soup'])
+
+    const links = screen.getAllByRole('link', { name: 'Menu' })
+    expect(links[0]).toHaveAttribute('href', '/menu')
+    expect(screen.getByRole('textbox', { name: 'Menu title' })).toHaveValue(
+      'Menu',
+    )
+  })
+
+  it('places a dish by tapping it and then a slot, and marks it in the library', async () => {
+    const user = await openMenu(['Soup', 'Stew'])
+
+    await user.click(screen.getByRole('button', { name: 'Soup' }))
+    await user.click(screen.getByRole('button', { name: 'Empty slot 1' }))
+
+    const page = screen.getByRole('region', { name: 'Menu page preview' })
+    expect(within(page).getByText('Soup')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Soup' })).toBeDisabled()
+    expect(screen.getByText('On the page')).toBeInTheDocument()
+  })
+
+  it('removes a placed dish', async () => {
+    const user = await openMenu(['Soup'])
+    await user.click(screen.getByRole('button', { name: 'Soup' }))
+    await user.click(screen.getByRole('button', { name: 'Empty slot 1' }))
+
+    await user.click(screen.getByRole('button', { name: 'Remove Soup' }))
+
+    expect(screen.getByRole('button', { name: 'Soup' })).toBeEnabled()
+    expect(
+      screen.getByRole('button', { name: 'Empty slot 1' }),
+    ).toBeInTheDocument()
+  })
+
+  it('tells which dishes left the page when switching to 3 slots', async () => {
+    const names = ['A1', 'B2', 'C3', 'D4', 'E5']
+    const user = await openMenu(names)
+    for (const [index, name] of names.entries()) {
+      await user.click(screen.getByRole('button', { name }))
+      await user.click(
+        screen.getByRole('button', { name: `Empty slot ${index + 1}` }),
+      )
+    }
+
+    await user.click(screen.getByRole('radio', { name: 'With descriptions' }))
+
+    expect(screen.getByRole('status')).toHaveTextContent(
+      'Taken off the page: D4, E5',
+    )
+    expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(3)
+  })
+
+  it('shows an error when the dishes fail to load', async () => {
+    server.use(
+      http.get(MEALS_URL, () =>
+        HttpResponse.json({ error: 'boom' }, { status: 500 }),
+      ),
+    )
+    renderWithProviders(<AppRouter />, { route: '/menu' })
+
+    expect(
+      await screen.findByText(/couldn't fetch the dishes/i),
+    ).toBeInTheDocument()
+  })
+})
