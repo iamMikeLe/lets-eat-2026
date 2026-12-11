@@ -21,7 +21,12 @@ const actionButtonClasses =
 
 export function RecipeListSkeleton() {
   return (
-    <div className={gridClasses} aria-busy="true" aria-label="Loading recipes">
+    <div
+      role="status"
+      className={gridClasses}
+      aria-busy="true"
+      aria-label="Loading recipes"
+    >
       {[0, 1, 2].map((index) => (
         <div
           key={index}
@@ -117,11 +122,7 @@ export function RecipeList({
             <div className="absolute right-2 top-2 z-10 flex gap-1.5">
               <button
                 type="button"
-                aria-label={
-                  recipe.isFavorite
-                    ? `Remove ${recipe.name} from favorites`
-                    : `Add ${recipe.name} to favorites`
-                }
+                aria-label={`Favourite ${recipe.name}`}
                 aria-pressed={Boolean(recipe.isFavorite)}
                 onClick={() => onToggleFavorite?.(recipe)}
                 disabled={favoriteLoadingById?.[recipe.id]}
@@ -150,7 +151,7 @@ export function RecipeList({
             <h3 className="font-display text-xl font-semibold">
               <Link
                 to={`/recipes/${recipe.id}`}
-                className="line-clamp-2 rounded after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-ring"
+                className="line-clamp-2 rounded after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
               >
                 {recipe.name}
               </Link>

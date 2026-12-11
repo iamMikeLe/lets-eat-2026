@@ -52,7 +52,7 @@ export function RecipeFilters({
           variant="outline"
           onClick={onExportPdf}
           disabled={isExportingPdf}
-          aria-label="Export all recipes to PDF"
+          aria-label="Export PDF of all recipes"
           className="h-11 shrink-0 rounded-full px-3 sm:px-4"
         >
           <FileDown size={18} aria-hidden="true" />
