@@ -1,8 +1,11 @@
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import {
   clearAuthTokenIfExpired,
+  AuthStorageUnavailableError,
+  clearAuthToken,
   getAuthToken,
+  setAuthToken,
   isAuthTokenExpired,
 } from '@/shared/auth/token'
 import {
@@ -62,5 +65,39 @@ describe('stored token', () => {
     window.localStorage.setItem(TOKEN_KEY, buildExpiredTestToken())
     clearAuthTokenIfExpired()
     expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull()
+  })
+})
+
+describe('when the browser blocks storage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  function blockStorage() {
+    for (const method of ['getItem', 'setItem', 'removeItem'] as const) {
+      vi.spyOn(Storage.prototype, method).mockImplementation(() => {
+        throw new DOMException('blocked', 'SecurityError')
+      })
+    }
+  }
+
+  it('getAuthToken returns null', () => {
+    blockStorage()
+
+    expect(getAuthToken()).toBeNull()
+  })
+
+  it('clearAuthToken does not throw', () => {
+    blockStorage()
+
+    expect(() => clearAuthToken()).not.toThrow()
+  })
+
+  it('setAuthToken throws a storage error so login can report it', () => {
+    blockStorage()
+
+    expect(() => setAuthToken(buildValidTestToken())).toThrow(
+      AuthStorageUnavailableError,
+    )
   })
 })
