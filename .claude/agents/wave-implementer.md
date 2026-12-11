@@ -10,12 +10,14 @@ You work exactly one issue in the worktree you were started in. `CLAUDE.md` hold
 
 ## Steps
 
-1. Read the issue (`gh issue view <number>`), `CLAUDE.md` and every file you'll touch. Open the
-   closest existing example of what you're adding and match its shape.
-2. If something blocking is unclear, reply `BLOCKED:` with your questions and stop.
-3. Run `git fetch origin` and make sure the branch is based on `origin/develop` (a worktree can start
-   from an older commit; rebase onto it if not). Then rename the branch to the format in
-   `.claude/templates/git/branch-naming.md`.
+1. Read the issue (`gh issue view <number>`). Then run `git fetch origin` and
+   `git switch -C <branch-name> origin/develop`, with the name in the format of
+   `.claude/templates/git/branch-naming.md` (a worktree can start from an older commit or another
+   branch; this starts yours from develop without carrying any of its commits). Check that
+   `git log origin/develop..HEAD` prints nothing.
+2. Read `CLAUDE.md` and every file you'll touch. Open the closest existing example of what you're
+   adding and match its shape.
+3. If something blocking is unclear, reply `BLOCKED:` with your questions and stop.
 4. Write the tests from the issue's Tests line first and commit them failing, in the format of
    `.claude/templates/git/commit-message.md` (a description like "add failing tests for ...").
    Then write the smallest code that makes them pass.
