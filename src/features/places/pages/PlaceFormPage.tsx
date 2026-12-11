@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
+import { PlaceFormFields } from '@/features/places/components/PlaceFormFields'
 import {
   PlaceImageField,
   type PlaceImageSelection,
@@ -23,7 +24,6 @@ import {
 import { SessionExpiredError } from '@/shared/auth/sessionExpired'
 import { useDraftAutosave, useFormDraft } from '@/shared/forms/useFormDraft'
 import { Button } from '@/shared/components/ui/button'
-import { Input } from '@/shared/components/ui/input'
 
 export function PlaceFormPage() {
   const { placeId } = useParams()
@@ -156,7 +156,7 @@ export function PlaceFormPage() {
   if (isEditMode && placeQuery.isError) {
     return (
       <div className="mx-auto mt-10 max-w-3xl space-y-3 px-6">
-        <p className="text-sm text-red-600">Could not load place.</p>
+        <p className="text-sm text-destructive">Could not load place.</p>
         <Link to="/places" className="text-sm text-primary underline">
           Back to places
         </Link>
@@ -183,62 +183,7 @@ export function PlaceFormPage() {
 
       <section className="rounded-lg border bg-card p-4 text-card-foreground">
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-1">
-            <Input placeholder="Place name" {...form.register('name')} />
-            {form.formState.errors.name ? (
-              <p className="text-xs text-red-600">
-                {form.formState.errors.name.message}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-1">
-            <Input placeholder="Address" {...form.register('address')} />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-2">
-            <Input placeholder="City" {...form.register('city')} />
-            <Input placeholder="Country" {...form.register('country')} />
-          </div>
-
-          <div className="space-y-1">
-            <Input
-              placeholder="Tags (comma separated)"
-              {...form.register('tags')}
-            />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Input
-              type="number"
-              step="0.1"
-              min={0}
-              max={5}
-              placeholder="Rating (0-5)"
-              {...form.register('rating')}
-            />
-            <Input
-              type="number"
-              min={1}
-              max={4}
-              placeholder="Price level (1-4)"
-              {...form.register('priceLevel')}
-            />
-            <Input
-              type="date"
-              placeholder="Visited at"
-              {...form.register('visitedAt')}
-            />
-          </div>
-
-          <div className="space-y-1">
-            <textarea
-              placeholder="Your review"
-              rows={4}
-              className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-              {...form.register('description')}
-            />
-          </div>
+          <PlaceFormFields form={form} />
 
           <PlaceImageField
             existingImageUrl={placeQuery.data?.coverImageUrl}
@@ -257,9 +202,10 @@ export function PlaceFormPage() {
             </p>
           ) : null}
 
-          <div className="flex gap-2">
+          <div className="sticky bottom-[calc(4.0625rem+env(safe-area-inset-bottom))] z-10 -mx-4 flex gap-2 border-t bg-card/95 px-4 py-3 backdrop-blur-md sm:static sm:mx-0 sm:border-0 sm:bg-transparent sm:p-0 sm:backdrop-blur-none">
             <Button
               type="submit"
+              className="flex-1 sm:flex-none"
               disabled={
                 createPlaceMutation.isPending ||
                 updatePlaceMutation.isPending ||
@@ -275,7 +221,12 @@ export function PlaceFormPage() {
                     ? 'Save changes'
                     : 'Add place'}
             </Button>
-            <Button type="button" variant="outline" onClick={cancel}>
+            <Button
+              type="button"
+              variant="outline"
+              className="flex-1 sm:flex-none"
+              onClick={cancel}
+            >
               Cancel
             </Button>
           </div>
