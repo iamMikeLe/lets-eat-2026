@@ -4,6 +4,9 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 
+import { describeField } from '@/features/recipes/components/describeField'
+import { RecipeFormActions } from '@/features/recipes/components/RecipeFormActions'
+import { RecipeFormField } from '@/features/recipes/components/RecipeFormField'
 import { RecipeImageField } from '@/features/recipes/components/RecipeImageField'
 import { useRecipeImageField } from '@/features/recipes/components/useRecipeImageField'
 import {
@@ -12,8 +15,8 @@ import {
   useUpdateRecipe,
 } from '@/features/recipes/hooks'
 import { useDraftAutosave, useFormDraft } from '@/shared/forms/useFormDraft'
-import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+import { Textarea } from '@/shared/components/ui/textarea'
 
 const recipeSchema = z.object({
   name: z.string().min(3, 'Name must be at least 3 characters'),
@@ -144,7 +147,7 @@ export function RecipeFormPage() {
   if (isEditMode && recipeQuery.isError) {
     return (
       <div className="mx-auto mt-10 max-w-3xl space-y-3 px-6">
-        <p className="text-sm text-red-600">Could not load recipe.</p>
+        <p className="text-sm text-destructive">Could not load recipe.</p>
         <Link to="/recipes" className="text-sm text-primary underline">
           Back to recipes
         </Link>
@@ -153,7 +156,7 @@ export function RecipeFormPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-28 pt-8 sm:px-6 sm:pb-10 sm:pt-10">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight">
           {isEditMode ? 'Edit recipe' : 'Create recipe'}
@@ -171,55 +174,71 @@ export function RecipeFormPage() {
         </p>
       ) : null}
 
-      <section className="rounded-lg border bg-card p-4 text-card-foreground">
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-1">
-            <Input placeholder="Meal name" {...form.register('name')} />
-            {form.formState.errors.name ? (
-              <p className="text-xs text-red-600">
-                {form.formState.errors.name.message}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-1">
+      <section className="rounded-lg border bg-card p-4 sm:p-6 text-card-foreground">
+        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+          <RecipeFormField
+            id="recipe-name"
+            label="Name"
+            error={form.formState.errors.name?.message}
+          >
             <Input
-              placeholder="Recipe description"
+              id="recipe-name"
+              {...describeField('recipe-name', form.formState.errors.name)}
+              {...form.register('name')}
+            />
+          </RecipeFormField>
+
+          <RecipeFormField
+            id="recipe-description"
+            label="Description"
+            error={form.formState.errors.description?.message}
+          >
+            <Textarea
+              id="recipe-description"
+              {...describeField(
+                'recipe-description',
+                form.formState.errors.description,
+              )}
               {...form.register('description')}
             />
-            {form.formState.errors.description ? (
-              <p className="text-xs text-red-600">
-                {form.formState.errors.description.message}
-              </p>
-            ) : null}
-          </div>
+          </RecipeFormField>
 
-          <div className="space-y-1">
-            <Input
-              placeholder="Tags (comma separated)"
-              {...form.register('tags')}
-            />
-          </div>
+          <RecipeFormField
+            id="recipe-tags"
+            label="Tags"
+            hint="Separate tags with commas."
+          >
+            <Input id="recipe-tags" {...form.register('tags')} />
+          </RecipeFormField>
 
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Input
-              type="number"
-              min={0}
-              placeholder="Prep min"
-              {...form.register('prepTime')}
-            />
-            <Input
-              type="number"
-              min={0}
-              placeholder="Cook min"
-              {...form.register('cookTime')}
-            />
-            <Input
-              type="number"
-              min={1}
-              placeholder="Servings"
-              {...form.register('servings')}
-            />
+          <div className="grid gap-4 sm:grid-cols-3">
+            <RecipeFormField id="recipe-prep-time" label="Prep time (min)">
+              <Input
+                id="recipe-prep-time"
+                type="number"
+                min={0}
+                inputMode="numeric"
+                {...form.register('prepTime')}
+              />
+            </RecipeFormField>
+            <RecipeFormField id="recipe-cook-time" label="Cook time (min)">
+              <Input
+                id="recipe-cook-time"
+                type="number"
+                min={0}
+                inputMode="numeric"
+                {...form.register('cookTime')}
+              />
+            </RecipeFormField>
+            <RecipeFormField id="recipe-servings" label="Servings">
+              <Input
+                id="recipe-servings"
+                type="number"
+                min={1}
+                inputMode="numeric"
+                {...form.register('servings')}
+              />
+            </RecipeFormField>
           </div>
 
           <RecipeImageField
@@ -233,28 +252,24 @@ export function RecipeFormPage() {
             </p>
           ) : null}
 
-          <div className="flex gap-2">
-            <Button
-              type="submit"
-              disabled={
-                createRecipeMutation.isPending ||
-                updateRecipeMutation.isPending ||
-                image.isCompressingImage ||
-                image.isUploadingImage
-              }
-            >
-              {image.isCompressingImage
+          <RecipeFormActions
+            submitLabel={
+              image.isCompressingImage
                 ? 'Compressing image...'
                 : image.isUploadingImage
                   ? 'Uploading image...'
                   : isEditMode
                     ? 'Save changes'
-                    : 'Create recipe'}
-            </Button>
-            <Button type="button" variant="outline" onClick={cancel}>
-              Cancel
-            </Button>
-          </div>
+                    : 'Create recipe'
+            }
+            isSubmitDisabled={
+              createRecipeMutation.isPending ||
+              updateRecipeMutation.isPending ||
+              image.isCompressingImage ||
+              image.isUploadingImage
+            }
+            onCancel={cancel}
+          />
         </form>
       </section>
     </main>

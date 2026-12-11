@@ -12,15 +12,20 @@ export function RecipeImageField({
   savedImageUrl,
 }: RecipeImageFieldProps) {
   return (
-    <div className="space-y-1">
+    <div className="space-y-1.5">
+      <label htmlFor="recipe-image" className="text-sm font-medium">
+        Photo
+      </label>
       <Input
+        id="recipe-image"
         type="file"
         accept="image/*"
         disabled={image.isCompressingImage}
         onChange={image.onImageFileChange}
+        className="h-auto min-h-11 py-2"
       />
       {image.imageUploadError ? (
-        <p className="text-xs text-red-600">{image.imageUploadError}</p>
+        <p className="text-sm text-destructive">{image.imageUploadError}</p>
       ) : (
         <p className="text-xs text-muted-foreground">
           Upload a meal photo. The uploaded image URL is saved in this meal.
@@ -42,10 +47,17 @@ export function RecipeImageField({
         <p className="text-xs text-muted-foreground">Compressing image...</p>
       ) : null}
       {image.isUploadingImage ? (
-        <div className="space-y-1">
-          <div className="h-2 w-full overflow-hidden rounded bg-muted">
+        <div className="space-y-1.5">
+          <div
+            role="progressbar"
+            aria-label="Image upload"
+            aria-valuemin={0}
+            aria-valuemax={100}
+            aria-valuenow={image.uploadProgressPercent}
+            className="h-2.5 w-full overflow-hidden rounded-full bg-secondary"
+          >
             <div
-              className="h-full bg-primary transition-all"
+              className="h-full rounded-full bg-primary transition-all"
               style={{ width: `${image.uploadProgressPercent}%` }}
             />
           </div>
