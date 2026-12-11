@@ -83,6 +83,33 @@ describe('MenuBuilderPage', () => {
     expect(within(page).getByText('Soup')).toBeInTheDocument()
   })
 
+  it('replaces a placed dish with the selected one using Enter', async () => {
+    const user = await openMenu(['Soup', 'Stew'])
+    await user.click(screen.getByRole('button', { name: /^Soup/ }))
+    await user.click(screen.getByRole('button', { name: 'Empty slot 1' }))
+
+    await user.click(screen.getByRole('button', { name: /^Stew/ }))
+    screen.getByRole('button', { name: /^Soup, slot 1/ }).focus()
+    await user.keyboard('{Enter}')
+
+    const page = screen.getByRole('region', { name: 'Menu page preview' })
+    expect(within(page).getByText('Stew')).toBeInTheDocument()
+    expect(within(page).queryByText('Soup')).not.toBeInTheDocument()
+  })
+
+  it('forgets the selected dish when a drag starts', async () => {
+    const user = await openMenu(['Soup', 'Stew'])
+    await user.click(screen.getByRole('button', { name: /^Soup/ }))
+    await user.click(screen.getByRole('button', { name: 'Empty slot 1' }))
+    await user.click(screen.getByRole('button', { name: /^Stew/ }))
+    expect(screen.getByText(/Tap a slot to place Stew/)).toBeInTheDocument()
+
+    screen.getByRole('button', { name: /^Soup, slot 1/ }).focus()
+    await user.keyboard(' ')
+
+    expect(screen.queryByText(/Tap a slot to place/)).not.toBeInTheDocument()
+  })
+
   it('removes a placed dish', async () => {
     const user = await openMenu(['Soup'])
     await user.click(screen.getByRole('button', { name: /^Soup/ }))

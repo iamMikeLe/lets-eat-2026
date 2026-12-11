@@ -107,6 +107,7 @@ export function MenuBuilderPage() {
         sensors={sensors}
         accessibility={{ announcements: dragAnnouncements }}
         onDragStart={({ active }) => {
+          setPendingDish(null)
           const data = active.data.current
           setDraggedDish(
             isLibraryDrag(data) || isSlotDrag(data) ? data.dish : null,
