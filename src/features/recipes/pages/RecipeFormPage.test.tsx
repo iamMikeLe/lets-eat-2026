@@ -4,7 +4,9 @@ import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router-dom'
 import { describe, expect, it, vi } from 'vitest'
 
+import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { RecipeFormPage } from '@/features/recipes/pages/RecipeFormPage'
+import { buildValidTestToken } from '@/test/jwt'
 import { renderWithProviders } from '@/test/render'
 import { server } from '@/test/server'
 
@@ -174,5 +176,70 @@ describe('RecipeFormPage', () => {
     expect(createdBody).toMatchObject({
       data: { name: 'Plain rice', tags: [], rating: 0, isFavorite: false },
     })
+  })
+
+  it('saves a draft and goes to login when the session expired, then restores the draft', async () => {
+    window.localStorage.setItem('lets-eat-auth-token', buildValidTestToken())
+    server.use(
+      http.post(MEALS_URL, () => new HttpResponse(null, { status: 401 })),
+    )
+    const user = userEvent.setup()
+
+    const renderCreateForm = () =>
+      renderWithProviders(
+        <Routes>
+          <Route path="/auth" element={<p>Login page</p>} />
+          <Route
+            path="/recipes/new"
+            element={
+              <RequireAuth>
+                <RecipeFormPage />
+              </RequireAuth>
+            }
+          />
+        </Routes>,
+        { route: '/recipes/new' },
+      )
+
+    const first = renderCreateForm()
+    await user.type(screen.getByPlaceholderText('Meal name'), 'Plain rice')
+    await user.click(screen.getByRole('button', { name: 'Create recipe' }))
+
+    expect(await screen.findByText('Login page')).toBeInTheDocument()
+    expect(window.localStorage.getItem('lets-eat-auth-token')).toBeNull()
+    first.unmount()
+
+    window.localStorage.setItem('lets-eat-auth-token', buildValidTestToken())
+    renderCreateForm()
+
+    expect(screen.getByPlaceholderText('Meal name')).toHaveValue('Plain rice')
+    expect(
+      screen.getByText('Your draft was restored, please submit again.'),
+    ).toBeInTheDocument()
+  })
+
+  it('shows an error without leaving the form for a 403 with a valid session', async () => {
+    window.localStorage.setItem('lets-eat-auth-token', buildValidTestToken())
+    server.use(
+      http.post(MEALS_URL, () => new HttpResponse(null, { status: 403 })),
+    )
+    const user = userEvent.setup()
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/auth" element={<p>Login page</p>} />
+        <Route path="/recipes/new" element={<RecipeFormPage />} />
+      </Routes>,
+      { route: '/recipes/new' },
+    )
+
+    await user.type(screen.getByPlaceholderText('Meal name'), 'Plain rice')
+    await user.click(screen.getByRole('button', { name: 'Create recipe' }))
+
+    expect(
+      await screen.findByText('Could not save. Please try again.'),
+    ).toBeInTheDocument()
+    expect(screen.queryByText('Login page')).not.toBeInTheDocument()
+    expect(window.localStorage.getItem('lets-eat-auth-token')).not.toBeNull()
   })
 })
