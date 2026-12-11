@@ -10,12 +10,14 @@ import {
   createPlace,
   deleteDish,
   deletePlace,
+  deletePlaceImageByUrl,
   getPlaceById,
   getPlaces,
   getPlaceTags,
   togglePlaceFavorite,
   updateDish,
   updatePlace,
+  uploadPlaceImage,
 } from './api'
 import type { DishPayload, PlacePayload, PlacesQueryParams } from './types'
 
@@ -157,5 +159,23 @@ export function useDeleteDish(placeId: string) {
     mutationFn: (id: string) => deleteDish(id),
     onSuccess: () =>
       queryClient.invalidateQueries({ queryKey: placeQueryKey(placeId) }),
+  })
+}
+
+export function useUploadPlaceImage() {
+  return useMutation({
+    mutationFn: ({
+      file,
+      onProgress,
+    }: {
+      file: File
+      onProgress?: (progressPercent: number) => void
+    }) => uploadPlaceImage(file, onProgress),
+  })
+}
+
+export function useDeletePlaceImage() {
+  return useMutation({
+    mutationFn: (imageUrl: string) => deletePlaceImageByUrl(imageUrl),
   })
 }

@@ -1,19 +1,22 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { ChangeEvent } from 'react'
 import { useEffect, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 
-import { deletePlaceImageByUrl, uploadPlaceImage } from '@/features/places/api'
+import {
+  PlaceImageField,
+  type PlaceImageSelection,
+} from '@/features/places/components/PlaceImageField'
 import {
   useCreatePlace,
+  useDeletePlaceImage,
   usePlace,
   useUpdatePlace,
+  useUploadPlaceImage,
 } from '@/features/places/hooks'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
-import { compressImage } from '@/shared/lib/compressImage'
 
 const placeSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
@@ -43,10 +46,13 @@ export function PlaceFormPage() {
   const placeQuery = usePlace(placeId ?? '')
   const createPlaceMutation = useCreatePlace()
   const updatePlaceMutation = useUpdatePlace(placeId ?? '')
+  const uploadImageMutation = useUploadPlaceImage()
+  const deleteImageMutation = useDeletePlaceImage()
 
-  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null)
-  const [localImagePreviewUrl, setLocalImagePreviewUrl] = useState<string>('')
-  const [isImageMarkedForRemoval, setIsImageMarkedForRemoval] = useState(false)
+  const [imageSelection, setImageSelection] = useState<PlaceImageSelection>({
+    file: null,
+    isMarkedForRemoval: false,
+  })
   const [imageUploadError, setImageUploadError] = useState<string | null>(null)
   const [isCompressingImage, setIsCompressingImage] = useState(false)
   const [isUploadingImage, setIsUploadingImage] = useState(false)
@@ -68,14 +74,6 @@ export function PlaceFormPage() {
   })
 
   useEffect(() => {
-    return () => {
-      if (localImagePreviewUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(localImagePreviewUrl)
-      }
-    }
-  }, [localImagePreviewUrl])
-
-  useEffect(() => {
     if (isEditMode && placeQuery.data) {
       const p = placeQuery.data
       form.reset({
@@ -92,66 +90,20 @@ export function PlaceFormPage() {
     }
   }, [form, isEditMode, placeQuery.data])
 
-  const imagePreviewUrl =
-    localImagePreviewUrl ||
-    (isImageMarkedForRemoval ? '' : placeQuery.data?.coverImageUrl || '')
-
-  const onImageFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null
-    if (!file) return
-
-    if (!file.type.startsWith('image/')) {
-      setImageUploadError('Please choose an image file (jpg, png, webp, etc).')
-      return
-    }
-
-    if (localImagePreviewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(localImagePreviewUrl)
-    }
-
-    setImageUploadError(null)
-    setIsCompressingImage(true)
-
-    try {
-      const compressed = await compressImage(file)
-      setSelectedImageFile(compressed)
-      setIsImageMarkedForRemoval(false)
-      setLocalImagePreviewUrl(URL.createObjectURL(compressed))
-    } catch {
-      setImageUploadError('Failed to process image. Please try another file.')
-    } finally {
-      setIsCompressingImage(false)
-    }
-  }
-
-  const onRemoveImage = () => {
-    if (localImagePreviewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(localImagePreviewUrl)
-    }
-
-    setSelectedImageFile(null)
-    setLocalImagePreviewUrl('')
-    setImageUploadError(null)
-
-    if (placeQuery.data?.coverImageUrl) {
-      setIsImageMarkedForRemoval(true)
-    }
-  }
-
   const onSubmit = async (values: PlaceFormData) => {
     const currentImageUrl = placeQuery.data?.coverImageUrl
-    let nextImageUrl: string | null | undefined = isImageMarkedForRemoval
-      ? null
-      : currentImageUrl
+    let nextImageUrl: string | null | undefined =
+      imageSelection.isMarkedForRemoval ? null : currentImageUrl
 
-    if (selectedImageFile) {
+    if (imageSelection.file) {
       setIsUploadingImage(true)
       setUploadProgressPercent(0)
       setImageUploadError(null)
 
       try {
-        nextImageUrl = await uploadPlaceImage(selectedImageFile, (percent) => {
-          setUploadProgressPercent(percent)
+        nextImageUrl = await uploadImageMutation.mutateAsync({
+          file: imageSelection.file,
+          onProgress: setUploadProgressPercent,
         })
       } catch {
         setImageUploadError('Image upload failed. Please try again.')
@@ -186,7 +138,7 @@ export function PlaceFormPage() {
 
       if (currentImageUrl && currentImageUrl !== nextImageUrl) {
         try {
-          await deletePlaceImageByUrl(currentImageUrl)
+          await deleteImageMutation.mutateAsync(currentImageUrl)
         } catch {
           setImageUploadError(
             'Place saved, but old image could not be deleted from Media Library.',
@@ -292,60 +244,16 @@ export function PlaceFormPage() {
             />
           </div>
 
-          <div className="space-y-1">
-            <Input
-              type="file"
-              accept="image/*"
-              disabled={isCompressingImage}
-              onChange={onImageFileChange}
-            />
-            {imageUploadError ? (
-              <p className="text-xs text-red-600">{imageUploadError}</p>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Cover photo for this place.
-              </p>
-            )}
-            {(imagePreviewUrl || placeQuery.data?.coverImageUrl) &&
-            !isUploadingImage &&
-            !isCompressingImage ? (
-              <Button type="button" variant="outline" onClick={onRemoveImage}>
-                Remove image
-              </Button>
-            ) : null}
-            {isImageMarkedForRemoval ? (
-              <p className="text-xs text-muted-foreground">
-                Image will be removed when you save changes.
-              </p>
-            ) : null}
-            {isCompressingImage ? (
-              <p className="text-xs text-muted-foreground">
-                Compressing image...
-              </p>
-            ) : null}
-            {isUploadingImage ? (
-              <div className="space-y-1">
-                <div className="h-2 w-full overflow-hidden rounded bg-muted">
-                  <div
-                    className="h-full bg-primary transition-all"
-                    style={{ width: `${uploadProgressPercent}%` }}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Uploading image... {uploadProgressPercent}%
-                </p>
-              </div>
-            ) : null}
-            {imagePreviewUrl ? (
-              <div className="mt-2 aspect-[16/9] w-full overflow-hidden rounded-md border bg-muted">
-                <img
-                  src={imagePreviewUrl}
-                  alt="Place preview"
-                  className="h-full w-full object-cover"
-                />
-              </div>
-            ) : null}
-          </div>
+          <PlaceImageField
+            existingImageUrl={placeQuery.data?.coverImageUrl}
+            selection={imageSelection}
+            onSelectionChange={setImageSelection}
+            isUploading={isUploadingImage}
+            uploadProgressPercent={uploadProgressPercent}
+            error={imageUploadError}
+            onErrorChange={setImageUploadError}
+            onCompressingChange={setIsCompressingImage}
+          />
 
           <div className="flex gap-2">
             <Button
