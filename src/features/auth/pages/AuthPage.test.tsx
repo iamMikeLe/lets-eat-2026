@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes, useLocation } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthPage } from './AuthPage'
 import { buildValidTestToken } from '@/test/jwt'
@@ -27,6 +27,10 @@ function renderLogin(route: string) {
 }
 
 describe('AuthPage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('sends the user back to the page named in ?redirect= after login', async () => {
     server.use(
       http.post(LOGIN_URL, () =>
@@ -83,6 +87,5 @@ describe('AuthPage', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent(
       /browser is blocking storage/i,
     )
-    vi.restoreAllMocks()
   })
 })
