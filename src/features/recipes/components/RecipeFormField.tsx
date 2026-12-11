@@ -1,39 +1,52 @@
 import { CircleAlert } from 'lucide-react'
-import type { ReactNode } from 'react'
+import { useId, type ReactNode } from 'react'
 
-import { errorId } from '@/features/recipes/components/describeField'
+type FieldControlProps = {
+  id: string
+  'aria-invalid': boolean
+  'aria-describedby': string | undefined
+}
 
 type RecipeFormFieldProps = {
-  id: string
   label: string
   error?: string
   hint?: string
-  children: ReactNode
+  children: (controlProps: FieldControlProps) => ReactNode
 }
 
 export function RecipeFormField({
-  id,
   label,
   error,
   hint,
   children,
 }: RecipeFormFieldProps) {
+  const id = useId()
+  const messageId = `${id}-message`
+  const message = error ?? hint
+
   return (
     <div className="space-y-1.5">
-      <label htmlFor={id} className="text-sm font-medium">
+      <label htmlFor={id} className="block text-sm font-medium">
         {label}
       </label>
-      {children}
-      {hint && !error ? (
-        <p className="text-xs text-muted-foreground">{hint}</p>
-      ) : null}
-      {error ? (
+      {children({
+        id,
+        'aria-invalid': Boolean(error),
+        'aria-describedby': message ? messageId : undefined,
+      })}
+      {message ? (
         <p
-          id={errorId(id)}
-          className="flex items-center gap-1.5 text-sm text-destructive"
+          id={messageId}
+          className={
+            error
+              ? 'flex items-center gap-1.5 text-sm text-destructive'
+              : 'text-xs text-muted-foreground'
+          }
         >
-          <CircleAlert size={16} aria-hidden="true" className="shrink-0" />
-          {error}
+          {error ? (
+            <CircleAlert size={16} aria-hidden="true" className="shrink-0" />
+          ) : null}
+          {message}
         </p>
       ) : null}
     </div>

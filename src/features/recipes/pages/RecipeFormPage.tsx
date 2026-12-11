@@ -4,7 +4,6 @@ import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 
-import { describeField } from '@/features/recipes/components/describeField'
 import { RecipeFormActions } from '@/features/recipes/components/RecipeFormActions'
 import { RecipeFormField } from '@/features/recipes/components/RecipeFormField'
 import { RecipeImageField } from '@/features/recipes/components/RecipeImageField'
@@ -156,7 +155,7 @@ export function RecipeFormPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pb-28 pt-8 sm:px-6 sm:pb-10 sm:pt-10">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-8 sm:px-6 sm:pt-10">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight">
           {isEditMode ? 'Edit recipe' : 'Create recipe'}
@@ -177,67 +176,62 @@ export function RecipeFormPage() {
       <section className="rounded-lg border bg-card p-4 sm:p-6 text-card-foreground">
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
           <RecipeFormField
-            id="recipe-name"
             label="Name"
             error={form.formState.errors.name?.message}
           >
-            <Input
-              id="recipe-name"
-              {...describeField('recipe-name', form.formState.errors.name)}
-              {...form.register('name')}
-            />
+            {(controlProps) => (
+              <Input {...controlProps} {...form.register('name')} />
+            )}
           </RecipeFormField>
 
           <RecipeFormField
-            id="recipe-description"
             label="Description"
             error={form.formState.errors.description?.message}
           >
-            <Textarea
-              id="recipe-description"
-              {...describeField(
-                'recipe-description',
-                form.formState.errors.description,
-              )}
-              {...form.register('description')}
-            />
+            {(controlProps) => (
+              <Textarea {...controlProps} {...form.register('description')} />
+            )}
           </RecipeFormField>
 
-          <RecipeFormField
-            id="recipe-tags"
-            label="Tags"
-            hint="Separate tags with commas."
-          >
-            <Input id="recipe-tags" {...form.register('tags')} />
+          <RecipeFormField label="Tags" hint="Separate tags with commas.">
+            {(controlProps) => (
+              <Input {...controlProps} {...form.register('tags')} />
+            )}
           </RecipeFormField>
 
           <div className="grid gap-4 sm:grid-cols-3">
-            <RecipeFormField id="recipe-prep-time" label="Prep time (min)">
-              <Input
-                id="recipe-prep-time"
-                type="number"
-                min={0}
-                inputMode="numeric"
-                {...form.register('prepTime')}
-              />
+            <RecipeFormField label="Prep time (min)">
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  {...form.register('prepTime')}
+                />
+              )}
             </RecipeFormField>
-            <RecipeFormField id="recipe-cook-time" label="Cook time (min)">
-              <Input
-                id="recipe-cook-time"
-                type="number"
-                min={0}
-                inputMode="numeric"
-                {...form.register('cookTime')}
-              />
+            <RecipeFormField label="Cook time (min)">
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  {...form.register('cookTime')}
+                />
+              )}
             </RecipeFormField>
-            <RecipeFormField id="recipe-servings" label="Servings">
-              <Input
-                id="recipe-servings"
-                type="number"
-                min={1}
-                inputMode="numeric"
-                {...form.register('servings')}
-              />
+            <RecipeFormField label="Servings">
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  type="number"
+                  min={1}
+                  inputMode="numeric"
+                  {...form.register('servings')}
+                />
+              )}
             </RecipeFormField>
           </div>
 
