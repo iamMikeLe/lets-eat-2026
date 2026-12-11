@@ -2,7 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { RecipeFormPage } from '@/features/recipes/pages/RecipeFormPage'
@@ -10,6 +10,11 @@ import { clearAuthToken } from '@/shared/auth/token'
 import { buildValidTestToken } from '@/test/jwt'
 import { renderWithProviders } from '@/test/render'
 import { server } from '@/test/server'
+
+// jsdom cannot decode images, so compression is replaced by a pass-through.
+vi.mock('@/shared/lib/compressImage', () => ({
+  compressImage: (file: File) => Promise.resolve(file),
+}))
 
 const TOKEN_KEY = 'lets-eat-auth-token'
 const MEALS_URL = 'https://api.mike-le.info/api/meals'
@@ -91,6 +96,118 @@ describe('RecipeFormPage draft', () => {
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
 
+    expect(window.sessionStorage.length).toBe(0)
+  })
+
+  it('starts empty with no notice after the user leaves the form while logged in', async () => {
+    window.localStorage.setItem(TOKEN_KEY, buildValidTestToken())
+    const user = userEvent.setup()
+
+    const first = renderProtectedForm('/recipes/new')
+    await user.type(screen.getByPlaceholderText('Meal name'), 'Plain rice')
+    first.unmount()
+
+    renderProtectedForm('/recipes/new')
+
+    expect(screen.getByPlaceholderText('Meal name')).toHaveValue('')
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument()
+  })
+
+  it('shows the server data and no notice on an edit page after leaving it', async () => {
+    window.localStorage.setItem(TOKEN_KEY, buildValidTestToken())
+    server.use(
+      http.get(`${MEALS_URL}/r1`, () =>
+        HttpResponse.json({
+          data: { id: 1, documentId: 'r1', name: 'Tomato soup', tags: [] },
+        }),
+      ),
+    )
+    const user = userEvent.setup()
+
+    const first = renderProtectedForm('/recipes/r1/edit')
+    const nameInput = await screen.findByPlaceholderText('Meal name')
+    await waitFor(() => expect(nameInput).toHaveValue('Tomato soup'))
+    await user.type(nameInput, ' deluxe')
+    first.unmount()
+
+    renderProtectedForm('/recipes/r1/edit')
+
+    const reopened = await screen.findByPlaceholderText('Meal name')
+    await waitFor(() => expect(reopened).toHaveValue('Tomato soup'))
+    expect(screen.queryByText(NOTICE)).not.toBeInTheDocument()
+  })
+
+  it('asks to choose the photo again when only a photo was selected before the session expired', async () => {
+    window.localStorage.setItem(TOKEN_KEY, buildValidTestToken())
+    const user = userEvent.setup()
+
+    const first = renderProtectedForm('/recipes/new')
+    const imageInput = document.querySelector('input[type="file"]')
+    if (!(imageInput instanceof HTMLInputElement)) {
+      throw new Error('Image input not found')
+    }
+    await user.upload(
+      imageInput,
+      new File(['pixels'], 'rice.png', { type: 'image/png' }),
+    )
+    await waitFor(() => expect(window.sessionStorage.length).toBe(1))
+
+    act(() => clearAuthToken())
+    expect(await screen.findByText('Login page')).toBeInTheDocument()
+    first.unmount()
+
+    window.localStorage.setItem(TOKEN_KEY, buildValidTestToken())
+    renderProtectedForm('/recipes/new')
+
+    expect(
+      screen.getByText(`${NOTICE} Choose the photo again.`),
+    ).toBeInTheDocument()
+  })
+
+  it('clears the draft once the recipe is saved, even if deleting the old image fails', async () => {
+    window.localStorage.setItem(TOKEN_KEY, buildValidTestToken())
+    server.use(
+      http.get(`${MEALS_URL}/r1`, () =>
+        HttpResponse.json({
+          data: {
+            id: 1,
+            documentId: 'r1',
+            name: 'Tomato soup',
+            tags: [],
+            imageUrl: 'https://api.mike-le.info/uploads/old.png',
+          },
+        }),
+      ),
+      http.post('https://api.mike-le.info/api/upload/', () =>
+        HttpResponse.json([{ id: 5, url: '/uploads/new.png' }]),
+      ),
+      http.put(`${MEALS_URL}/r1`, () =>
+        HttpResponse.json({ data: { id: 1, documentId: 'r1', name: 'x' } }),
+      ),
+      http.get(
+        'https://api.mike-le.info/api/upload/files',
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    )
+    const user = userEvent.setup()
+
+    renderProtectedForm('/recipes/r1/edit')
+    const nameInput = await screen.findByPlaceholderText('Meal name')
+    await waitFor(() => expect(nameInput).toHaveValue('Tomato soup'))
+    await user.type(nameInput, ' deluxe')
+    const imageInput = document.querySelector('input[type="file"]')
+    if (!(imageInput instanceof HTMLInputElement)) {
+      throw new Error('Image input not found')
+    }
+    await user.upload(
+      imageInput,
+      new File(['pixels'], 'new.png', { type: 'image/png' }),
+    )
+    await user.click(screen.getByRole('button', { name: 'Save changes' }))
+
+    expect(
+      await screen.findByText(/old image could not be deleted/),
+    ).toBeInTheDocument()
     expect(window.sessionStorage.length).toBe(0)
   })
 })
