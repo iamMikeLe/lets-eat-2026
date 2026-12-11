@@ -13,7 +13,9 @@ You work exactly one issue in the worktree you were started in. `CLAUDE.md` hold
 1. Read the issue (`gh issue view <number>`), `CLAUDE.md` and every file you'll touch. Open the
    closest existing example of what you're adding and match its shape.
 2. If something blocking is unclear, reply `BLOCKED:` with your questions and stop.
-3. Rename the branch to the format in `.claude/templates/git/branch-naming.md`.
+3. Run `git fetch origin` and make sure the branch is based on `origin/develop` (a worktree can start
+   from an older commit; rebase onto it if not). Then rename the branch to the format in
+   `.claude/templates/git/branch-naming.md`.
 4. Write the tests from the issue's Tests line first and commit them failing, in the format of
    `.claude/templates/git/commit-message.md` (a description like "add failing tests for ...").
    Then write the smallest code that makes them pass.
@@ -28,6 +30,10 @@ You work exactly one issue in the worktree you were started in. `CLAUDE.md` hold
    result: check out the PR, install, start what the change needs against temporary data on a free
    port, then the URL to open and what to click. A reviewer follows it without looking anything up.
    Tick every checklist item, the ones that don't apply as `[x] <item> - N/A: <reason>`.
+   Write the body to a file unique to this task that includes the issue number (for example in your
+   scratchpad), never a shared path like `$TMPDIR/pr.md`, and pass it with `--body-file`. After
+   opening the PR, check the body with `gh pr view --json body`: it must describe this issue and say
+   `Closes #<number>`; fix it with `gh pr edit` if not.
 8. Reply with the PR link, the files changed with their line counts, and the check result.
 
 ## When review findings arrive
@@ -43,6 +49,8 @@ Other implementers run at the same time on the same machine.
   against temporary data (a copy or a temporary file), never the repo's real data files.
 - Stop every process you started before you reply. Never stop a process you didn't start, even if
   it holds the port you wanted; pick another port.
+- Temporary files (PR bodies, scratch output) go to paths unique to your issue, since other
+  implementers write at the same time.
 
 ## What you do not do
 
