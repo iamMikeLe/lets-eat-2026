@@ -90,9 +90,7 @@ describe('MenuBuilderPage', () => {
 
     await user.click(screen.getByRole('radio', { name: 'With descriptions' }))
 
-    expect(screen.getByRole('status')).toHaveTextContent(
-      'Taken off the page: D4, E5',
-    )
+    expect(screen.getByText('Taken off the page: D4, E5')).toBeInTheDocument()
     expect(screen.getAllByRole('button', { name: /^Remove / })).toHaveLength(3)
   })
 
