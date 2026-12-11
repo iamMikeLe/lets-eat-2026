@@ -3,6 +3,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { AuthPage } from '@/features/auth/pages/AuthPage'
 import { FoodsPage } from '@/features/foods/pages/FoodsPage'
+import { MenuBuilderPage } from '@/features/menu/pages/MenuBuilderPage'
 import { PlaceDetailPage } from '@/features/places/pages/PlaceDetailPage'
 import { PlaceFormPage } from '@/features/places/pages/PlaceFormPage'
 import { PlacesPage } from '@/features/places/pages/PlacesPage'
@@ -36,6 +37,7 @@ export function AppRouter() {
           }
         />
         <Route path="/foods" element={<FoodsPage />} />
+        <Route path="/menu" element={<MenuBuilderPage />} />
         <Route path="/places" element={<PlacesPage />} />
         <Route
           path="/places/new"

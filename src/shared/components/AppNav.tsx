@@ -20,7 +20,7 @@ export function AppNavBottom() {
       <div
         className={cn(
           'mx-auto grid max-w-5xl gap-1 px-3 py-2',
-          addTarget ? 'grid-cols-4' : 'grid-cols-3',
+          addTarget ? 'grid-cols-5' : 'grid-cols-4',
         )}
       >
         {navigationTabs.map(({ to, label, Icon }) => (

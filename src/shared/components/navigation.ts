@@ -1,4 +1,4 @@
-import { BookOpen, MapPin, UtensilsCrossed } from 'lucide-react'
+import { BookOpen, MapPin, ScrollText, UtensilsCrossed } from 'lucide-react'
 import type { ComponentType } from 'react'
 import { useLocation } from 'react-router-dom'
 
@@ -14,6 +14,7 @@ export const navigationTabs: NavTab[] = [
   { to: '/recipes', label: 'Recipes', Icon: BookOpen },
   { to: '/foods', label: 'Foods', Icon: UtensilsCrossed },
   { to: '/places', label: 'Places', Icon: MapPin },
+  { to: '/menu', label: 'Menu', Icon: ScrollText },
 ]
 
 type AddTarget = {
