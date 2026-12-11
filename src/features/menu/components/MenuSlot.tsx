@@ -61,6 +61,10 @@ export function MenuSlot({
             {...listeners}
             aria-label={`${dish.name}, slot ${index + 1}. Press space to move it.`}
             onClick={() => hasPendingDish && onTap(index)}
+            onKeyDown={(event) => {
+              listeners?.onKeyDown?.(event)
+              if (event.key === 'Enter' && hasPendingDish) onTap(index)
+            }}
             className="absolute inset-0 cursor-grab touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
           >
             <DishOnPaper dish={dish} layout={layout} parts={parts} />
@@ -81,9 +85,12 @@ export function MenuSlot({
           onClick={() => onTap(index)}
           className={cn(
             'absolute inset-0 flex items-center justify-center rounded-md border-2 border-dashed p-2 text-center font-sans text-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
-            hasPendingDish && 'bg-accent/40',
           )}
-          style={{ borderColor: PAPER.rule, color: PAPER.mutedText }}
+          style={{
+            borderColor: PAPER.rule,
+            color: PAPER.mutedText,
+            background: hasPendingDish ? PAPER.placeholder : undefined,
+          }}
         >
           Drop a dish here
         </button>

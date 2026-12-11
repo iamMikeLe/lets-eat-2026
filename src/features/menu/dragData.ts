@@ -1,7 +1,7 @@
 import type { Recipe } from '@/features/recipes/types'
 
-export type LibraryDrag = { type: 'library'; dish: Recipe }
-export type SlotDrag = { type: 'slot'; index: number; dish: Recipe }
+type LibraryDrag = { type: 'library'; dish: Recipe }
+type SlotDrag = { type: 'slot'; index: number; dish: Recipe }
 
 type DragSubject = { data: { current?: unknown } }
 

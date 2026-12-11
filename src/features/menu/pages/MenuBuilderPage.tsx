@@ -16,14 +16,15 @@ import { Button } from '@/shared/components/ui/button'
 import { DishLibrary } from '../components/DishLibrary'
 import { LayoutToggle } from '../components/LayoutToggle'
 import { MenuPreview } from '../components/MenuPreview'
-import {
-  dragAnnouncements,
-  dropIndex,
-  isLibraryDrag,
-  isSlotDrag,
-} from '../dragData'
+import { dragAnnouncements, isLibraryDrag, isSlotDrag } from '../dragData'
 import { slotCount, type MenuLayout } from '../layout'
-import { placeDish, removeDish, resizeSlots, type Slots } from '../slots'
+import {
+  applyDrop,
+  placeDish,
+  removeDish,
+  resizeSlots,
+  type Slots,
+} from '../slots'
 
 const emptySlots = (layout: MenuLayout): Slots =>
   Array.from({ length: slotCount(layout) }, () => null)
@@ -43,7 +44,14 @@ export function MenuBuilderPage() {
     useSensor(TouchSensor, {
       activationConstraint: { delay: 200, tolerance: 8 },
     }),
-    useSensor(KeyboardSensor),
+    // Enter stays free for tap-to-place; Space picks up, Space or Enter drops.
+    useSensor(KeyboardSensor, {
+      keyboardCodes: {
+        start: ['Space'],
+        cancel: ['Escape'],
+        end: ['Space', 'Enter'],
+      },
+    }),
   )
 
   const placedIds = new Set(slots.flatMap((slot) => (slot ? [slot.id] : [])))
@@ -73,16 +81,10 @@ export function MenuBuilderPage() {
 
   function handleDragEnd({ active, over }: DragEndEvent) {
     setDraggedDish(null)
-    const index = dropIndex(over?.data.current)
-    const data = active.data.current
-    if (index === undefined) return
-
     setNotice('')
-    if (isLibraryDrag(data)) {
-      setSlots((current) => placeDish(current, index, data.dish))
-    } else if (isSlotDrag(data) && data.index !== index) {
-      setSlots((current) => placeDish(current, index, data.dish, data.index))
-    }
+    setSlots((current) =>
+      applyDrop(current, active.data.current, over?.data.current),
+    )
   }
 
   return (

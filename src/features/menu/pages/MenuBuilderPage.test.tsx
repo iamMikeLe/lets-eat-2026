@@ -38,7 +38,7 @@ beforeEach(() => {
 async function openMenu(names: string[]) {
   server.use(http.get(MEALS_URL, () => mealsResponse(names)))
   renderWithProviders(<AppRouter />, { route: '/menu' })
-  await screen.findByRole('button', { name: names[0] })
+  await screen.findByRole('button', { name: new RegExp(`^${names[0]}`) })
   return userEvent.setup()
 }
 
@@ -56,23 +56,41 @@ describe('MenuBuilderPage', () => {
   it('places a dish by tapping it and then a slot, and marks it in the library', async () => {
     const user = await openMenu(['Soup', 'Stew'])
 
-    await user.click(screen.getByRole('button', { name: 'Soup' }))
+    await user.click(screen.getByRole('button', { name: /^Soup/ }))
     await user.click(screen.getByRole('button', { name: 'Empty slot 1' }))
 
     const page = screen.getByRole('region', { name: 'Menu page preview' })
     expect(within(page).getByText('Soup')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Soup' })).toBeDisabled()
+    expect(
+      screen.getByRole('button', { name: /^Soup\s*On the page/ }),
+    ).toBeDisabled()
     expect(screen.getByText('On the page')).toBeInTheDocument()
+  })
+
+  it('selects a dish with Enter and places it with Enter on a slot', async () => {
+    const user = await openMenu(['Soup'])
+
+    screen.getByRole('button', { name: /^Soup/ }).focus()
+    await user.keyboard('{Enter}')
+    expect(screen.getByRole('button', { name: /^Soup/ })).toHaveAttribute(
+      'aria-pressed',
+      'true',
+    )
+    screen.getByRole('button', { name: 'Empty slot 1' }).focus()
+    await user.keyboard('{Enter}')
+
+    const page = screen.getByRole('region', { name: 'Menu page preview' })
+    expect(within(page).getByText('Soup')).toBeInTheDocument()
   })
 
   it('removes a placed dish', async () => {
     const user = await openMenu(['Soup'])
-    await user.click(screen.getByRole('button', { name: 'Soup' }))
+    await user.click(screen.getByRole('button', { name: /^Soup/ }))
     await user.click(screen.getByRole('button', { name: 'Empty slot 1' }))
 
     await user.click(screen.getByRole('button', { name: 'Remove Soup' }))
 
-    expect(screen.getByRole('button', { name: 'Soup' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: /^Soup/ })).toBeEnabled()
     expect(
       screen.getByRole('button', { name: 'Empty slot 1' }),
     ).toBeInTheDocument()
@@ -82,7 +100,9 @@ describe('MenuBuilderPage', () => {
     const names = ['A1', 'B2', 'C3', 'D4', 'E5']
     const user = await openMenu(names)
     for (const [index, name] of names.entries()) {
-      await user.click(screen.getByRole('button', { name }))
+      await user.click(
+        screen.getByRole('button', { name: new RegExp(`^${name}`) }),
+      )
       await user.click(
         screen.getByRole('button', { name: `Empty slot ${index + 1}` }),
       )

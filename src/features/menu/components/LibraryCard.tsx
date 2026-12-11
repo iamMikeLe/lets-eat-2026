@@ -28,12 +28,11 @@ export function LibraryCard({
       {...attributes}
       {...listeners}
       type="button"
-      aria-label={dish.name}
       aria-pressed={isSelected}
       disabled={isPlaced}
       onClick={() => onSelect(dish)}
       className={cn(
-        'flex flex-col overflow-hidden rounded-lg border border-border bg-card text-left shadow-warm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:cursor-grab enabled:hover:bg-muted',
+        'relative flex flex-col overflow-hidden rounded-lg border border-border bg-card text-left shadow-warm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:cursor-grab enabled:hover:bg-muted',
         isSelected && 'ring-2 ring-primary',
         isPlaced && 'opacity-60',
         isDragging && 'opacity-40',
@@ -56,15 +55,16 @@ export function LibraryCard({
             {dish.name.charAt(0).toUpperCase()}
           </span>
         )}
-        {isPlaced ? (
-          <span className="absolute left-2 top-2 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
-            On the page
-          </span>
-        ) : null}
       </span>
       <span className="line-clamp-2 p-2 text-sm font-semibold">
         {dish.name}
       </span>
+      {isPlaced ? ' ' : null}
+      {isPlaced ? (
+        <span className="absolute left-2 top-2 rounded-full bg-secondary px-2 py-0.5 text-xs font-semibold text-secondary-foreground">
+          On the page
+        </span>
+      ) : null}
     </button>
   )
 }

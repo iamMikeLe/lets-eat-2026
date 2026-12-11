@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { Recipe } from '@/features/recipes/types'
 
-import { placeDish, removeDish, resizeSlots } from './slots'
+import { applyDrop, placeDish, removeDish, resizeSlots } from './slots'
 
 function dish(id: string): Recipe {
   return {
@@ -51,5 +51,24 @@ describe('menu slots', () => {
     const result = resizeSlots([a, b, c], 6)
     expect(result.slots).toEqual([a, b, c, null, null, null])
     expect(result.removed).toEqual([])
+  })
+
+  describe('applyDrop', () => {
+    it('places a library dish on the target slot', () => {
+      const dragged = { type: 'library', dish: a }
+      expect(applyDrop([null, null], dragged, { index: 1 })).toEqual([null, a])
+    })
+
+    it('swaps when a slot is dropped on another slot', () => {
+      const dragged = { type: 'slot', index: 0, dish: a }
+      expect(applyDrop([a, b], dragged, { index: 1 })).toEqual([b, a])
+    })
+
+    it('changes nothing when dropped on its own slot or outside', () => {
+      const slots = [a, b]
+      const dragged = { type: 'slot', index: 0, dish: a }
+      expect(applyDrop(slots, dragged, { index: 0 })).toBe(slots)
+      expect(applyDrop(slots, dragged, undefined)).toBe(slots)
+    })
   })
 })
