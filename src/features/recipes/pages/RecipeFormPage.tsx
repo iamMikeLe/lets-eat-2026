@@ -11,6 +11,7 @@ import {
   useRecipe,
   useUpdateRecipe,
 } from '@/features/recipes/hooks'
+import { useFormDraft } from '@/shared/forms/useFormDraft'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
@@ -34,10 +35,12 @@ export function RecipeFormPage() {
   const createRecipeMutation = useCreateRecipe()
   const updateRecipeMutation = useUpdateRecipe(recipeId ?? '')
   const image = useRecipeImageField(recipeQuery.data?.imageUrl)
+  const { draft, notice, submitError, submitGuarded, clearDraft } =
+    useFormDraft(recipeSchema)
 
   const form = useForm<RecipeFormData>({
     resolver: zodResolver(recipeSchema),
-    defaultValues: {
+    defaultValues: draft ?? {
       name: '',
       description: '',
       tags: '',
@@ -49,24 +52,26 @@ export function RecipeFormPage() {
 
   useEffect(() => {
     if (isEditMode && recipeQuery.data) {
-      form.reset({
-        name: recipeQuery.data.name,
-        description: recipeQuery.data.description ?? '',
-        tags: recipeQuery.data.tags.join(', '),
-        prepTime: recipeQuery.data.prepTime
-          ? String(recipeQuery.data.prepTime)
-          : '',
-        cookTime: recipeQuery.data.cookTime
-          ? String(recipeQuery.data.cookTime)
-          : '',
-        servings: recipeQuery.data.servings
-          ? String(recipeQuery.data.servings)
-          : '',
-      })
+      form.reset(
+        draft ?? {
+          name: recipeQuery.data.name,
+          description: recipeQuery.data.description ?? '',
+          tags: recipeQuery.data.tags.join(', '),
+          prepTime: recipeQuery.data.prepTime
+            ? String(recipeQuery.data.prepTime)
+            : '',
+          cookTime: recipeQuery.data.cookTime
+            ? String(recipeQuery.data.cookTime)
+            : '',
+          servings: recipeQuery.data.servings
+            ? String(recipeQuery.data.servings)
+            : '',
+        },
+      )
     }
-  }, [form, isEditMode, recipeQuery.data])
+  }, [draft, form, isEditMode, recipeQuery.data])
 
-  const onSubmit = async (values: RecipeFormData) => {
+  const saveRecipe = async (values: RecipeFormData) => {
     const parseOptionalNumber = (value?: string) => {
       if (!value?.trim()) {
         return null
@@ -105,12 +110,22 @@ export function RecipeFormPage() {
         if (!wasDeleted) return
       }
 
+      clearDraft()
       navigate(`/recipes/${recipeId}`)
       return
     }
 
     const createdRecipe = await createRecipeMutation.mutateAsync(payload)
+    clearDraft()
     navigate(`/recipes/${createdRecipe.id}`)
+  }
+
+  const onSubmit = (values: RecipeFormData) =>
+    submitGuarded(values, image.hasSelectedImage, () => saveRecipe(values))
+
+  const cancel = () => {
+    clearDraft()
+    navigate('/recipes')
   }
 
   if (isEditMode && recipeQuery.isLoading) {
@@ -133,7 +148,7 @@ export function RecipeFormPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-6 py-10">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight">
           {isEditMode ? 'Edit recipe' : 'Create recipe'}
@@ -144,6 +159,12 @@ export function RecipeFormPage() {
             : 'Add a new recipe to your list.'}
         </p>
       </header>
+
+      {notice ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {notice}
+        </p>
+      ) : null}
 
       <section className="rounded-lg border bg-card p-4 text-card-foreground">
         <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
@@ -201,6 +222,12 @@ export function RecipeFormPage() {
             savedImageUrl={recipeQuery.data?.imageUrl}
           />
 
+          {submitError ? (
+            <p role="alert" className="text-sm text-red-600">
+              {submitError}
+            </p>
+          ) : null}
+
           <div className="flex gap-2">
             <Button
               type="submit"
@@ -219,11 +246,7 @@ export function RecipeFormPage() {
                     ? 'Save changes'
                     : 'Create recipe'}
             </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate('/recipes')}
-            >
+            <Button type="button" variant="outline" onClick={cancel}>
               Cancel
             </Button>
           </div>

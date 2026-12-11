@@ -4,6 +4,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { AppRouter } from '@/routes'
 import { setAuthToken } from '@/shared/auth/token'
+import { buildValidTestToken } from '@/test/jwt'
 import { renderWithProviders } from '@/test/render'
 import { server } from '@/test/server'
 
@@ -45,7 +46,7 @@ describe('AppShell', () => {
 
   it('links Add to the new-place form in the places section', () => {
     mockApi()
-    setAuthToken('token')
+    setAuthToken(buildValidTestToken())
 
     renderWithProviders(<AppRouter />, { route: '/places' })
 

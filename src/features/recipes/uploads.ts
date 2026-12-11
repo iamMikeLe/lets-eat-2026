@@ -8,6 +8,10 @@ import {
   parseProtectedJsonResponse,
   type StrapiUploadFile,
 } from './strapi'
+import {
+  SessionExpiredError,
+  isSessionExpiredStatus,
+} from '@/shared/auth/sessionExpired'
 import { getAuthToken } from '@/shared/auth/token'
 
 export type UploadProgressCallback = (progressPercent: number) => void
@@ -133,8 +137,11 @@ export async function uploadMealImage(
 
       xhr.onload = () => {
         if (xhr.status < 200 || xhr.status >= 300) {
-          handleProtectedAuthFailure(xhr.status)
-          reject(new Error(`Image upload failed with status ${xhr.status}`))
+          reject(
+            isSessionExpiredStatus(xhr.status)
+              ? new SessionExpiredError()
+              : new Error(`Image upload failed with status ${xhr.status}`),
+          )
           return
         }
 

@@ -1,3 +1,7 @@
+import {
+  SessionExpiredError,
+  isSessionExpiredStatus,
+} from '@/shared/auth/sessionExpired'
 import { getAuthToken } from '@/shared/auth/token'
 
 import { resolveImageUrl } from './mapping'
@@ -99,8 +103,11 @@ export async function uploadPlaceImage(
 
       xhr.onload = () => {
         if (xhr.status < 200 || xhr.status >= 300) {
-          handleProtectedAuthFailure(xhr.status)
-          reject(new Error(`Image upload failed with status ${xhr.status}`))
+          reject(
+            isSessionExpiredStatus(xhr.status)
+              ? new SessionExpiredError()
+              : new Error(`Image upload failed with status ${xhr.status}`),
+          )
           return
         }
         try {

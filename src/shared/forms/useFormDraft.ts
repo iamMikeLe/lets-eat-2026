@@ -1,0 +1,83 @@
+import { useState } from 'react'
+import { useLocation } from 'react-router-dom'
+import { z } from 'zod'
+
+import { SessionExpiredError } from '@/shared/auth/sessionExpired'
+import { clearAuthToken } from '@/shared/auth/token'
+
+const DRAFT_KEY_PREFIX = 'lets-eat-draft:'
+const RESTORED_NOTICE = 'Your draft was restored, please submit again.'
+const RESTORED_PHOTO_NOTICE = `${RESTORED_NOTICE} Choose the photo again.`
+const SUBMIT_ERROR = 'Could not save. Please try again.'
+
+const storedDraftSchema = z.object({
+  values: z.unknown(),
+  hadPhoto: z.boolean(),
+})
+
+// Keeps a form's values in sessionStorage (per route) when the login expires while the form is
+// open, so the user comes back to the form as they left it. The draft never leaves the browser.
+export function useFormDraft<Values>(valuesSchema: z.ZodType<Values>) {
+  const { pathname } = useLocation()
+  const storageKey = `${DRAFT_KEY_PREFIX}${pathname}`
+
+  const [restored] = useState(() => {
+    try {
+      const raw = window.sessionStorage.getItem(storageKey)
+      if (raw === null) return null
+
+      const stored = storedDraftSchema.safeParse(JSON.parse(raw))
+      const values = valuesSchema.safeParse(
+        stored.success ? stored.data.values : null,
+      )
+
+      return stored.success && values.success
+        ? { values: values.data, hadPhoto: stored.data.hadPhoto }
+        : null
+    } catch {
+      return null
+    }
+  })
+  const [submitError, setSubmitError] = useState<string | null>(null)
+
+  const clearDraft = () => {
+    window.sessionStorage.removeItem(storageKey)
+  }
+
+  // Runs the save. When the login expired, stores the values and sends the user to login;
+  // any other failure shows an error and leaves the form as it is.
+  const submitGuarded = async (
+    values: Values,
+    hasSelectedPhoto: boolean,
+    save: () => Promise<void>,
+  ) => {
+    setSubmitError(null)
+
+    try {
+      await save()
+    } catch (error) {
+      if (error instanceof SessionExpiredError) {
+        window.sessionStorage.setItem(
+          storageKey,
+          JSON.stringify({ values, hadPhoto: hasSelectedPhoto }),
+        )
+        clearAuthToken()
+        return
+      }
+
+      setSubmitError(SUBMIT_ERROR)
+    }
+  }
+
+  return {
+    draft: restored?.values ?? null,
+    notice: restored
+      ? restored.hadPhoto
+        ? RESTORED_PHOTO_NOTICE
+        : RESTORED_NOTICE
+      : null,
+    submitError,
+    submitGuarded,
+    clearDraft,
+  }
+}
