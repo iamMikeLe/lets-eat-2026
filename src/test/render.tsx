@@ -22,7 +22,7 @@ export function renderWithProviders(
       <AuthProvider>
         <MemoryRouter
           initialEntries={[route]}
-          future={{ v7_relativeSplatPath: true }}
+          future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
         >
           {ui}
         </MemoryRouter>

@@ -9,8 +9,6 @@ import {
 } from '@/features/recipes/hooks'
 import { RecipeList } from '@/features/recipes/components/RecipeList'
 import type { Recipe } from '@/features/recipes/types'
-import { AppHeader } from '@/shared/components/AppHeader'
-import { AppNavBottom } from '@/shared/components/AppNav'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
@@ -97,10 +95,8 @@ export function RecipesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-secondary/40 via-background to-background">
-      <AppHeader addHref="/recipes/new" addLabel="Add recipe" />
-
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 pb-24 sm:px-6 sm:py-8">
+    <>
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
         {/*  <section className="rounded-xl border border-primary/20 bg-card p-4 text-card-foreground sm:p-5">
           <h2 className="text-lg font-semibold">
             What appears on each meal card
@@ -233,8 +229,6 @@ export function RecipesPage() {
           ) : null}
         </section>
       </main>
-
-      <AppNavBottom />
-    </div>
+    </>
   )
 }
