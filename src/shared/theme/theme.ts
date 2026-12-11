@@ -12,7 +12,12 @@ export function getPreferredTheme(): ThemeMode {
     return 'light'
   }
 
-  const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
+  let storedTheme: string | null = null
+  try {
+    storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
+  } catch {
+    // Storage is blocked; follow the system theme.
+  }
 
   if (isThemeMode(storedTheme)) {
     return storedTheme
@@ -30,7 +35,11 @@ export function applyTheme(mode: ThemeMode): void {
 
   const rootElement = window.document.documentElement
   rootElement.classList.toggle('dark', mode === 'dark')
-  window.localStorage.setItem(THEME_STORAGE_KEY, mode)
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, mode)
+  } catch {
+    // Storage is blocked; the theme still applies for this visit.
+  }
 }
 
 // Sets the class only; the choice is saved when the user picks a theme.

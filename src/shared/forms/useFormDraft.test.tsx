@@ -1,7 +1,7 @@
 import { act, renderHook } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { SessionExpiredError } from '@/shared/auth/sessionExpired'
@@ -21,6 +21,27 @@ function renderDraftHook(route: string) {
 describe('useFormDraft', () => {
   beforeEach(() => {
     window.sessionStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('still clears the token when the browser blocks storage for the draft', async () => {
+    window.localStorage.setItem(TOKEN_KEY, buildValidTestToken())
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    const { result } = renderDraftHook('/recipes/new')
+
+    await act(() =>
+      result.current.submitGuarded({ name: 'Soup' }, false, () =>
+        Promise.reject(new SessionExpiredError()),
+      ),
+    )
+
+    expect(window.localStorage.getItem(TOKEN_KEY)).toBeNull()
+    expect(result.current.submitError).toBeNull()
   })
 
   it('saves the values when the session expired, clears the token and restores them next time', async () => {

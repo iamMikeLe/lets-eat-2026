@@ -42,14 +42,22 @@ export function useFormDraft<Values>(valuesSchema: z.ZodType<Values>) {
   const [submitError, setSubmitError] = useState<string | null>(null)
 
   const saveDraft = (values: Values, hasSelectedPhoto: boolean) => {
-    window.sessionStorage.setItem(
-      storageKey,
-      JSON.stringify({ values, hadPhoto: hasSelectedPhoto }),
-    )
+    try {
+      window.sessionStorage.setItem(
+        storageKey,
+        JSON.stringify({ values, hadPhoto: hasSelectedPhoto }),
+      )
+    } catch {
+      // Storage is blocked; the draft is simply not kept.
+    }
   }
 
   const clearDraft = () => {
-    window.sessionStorage.removeItem(storageKey)
+    try {
+      window.sessionStorage.removeItem(storageKey)
+    } catch {
+      // Storage is blocked; there is no draft to remove.
+    }
   }
 
   // Runs the save. When the login expired, stores the values and sends the user to login;

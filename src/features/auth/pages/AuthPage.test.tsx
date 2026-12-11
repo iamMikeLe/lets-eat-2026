@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes, useLocation } from 'react-router-dom'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 
 import { AuthPage } from './AuthPage'
 import { buildValidTestToken } from '@/test/jwt'
@@ -27,6 +27,10 @@ function renderLogin(route: string) {
 }
 
 describe('AuthPage', () => {
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
   it('sends the user back to the page named in ?redirect= after login', async () => {
     server.use(
       http.post(LOGIN_URL, () =>
@@ -62,5 +66,26 @@ describe('AuthPage', () => {
       'Authentication failed',
     )
     expect(screen.getByLabelText('Email or username')).toHaveValue('mike')
+  })
+
+  it('says the login cannot be kept when the browser blocks storage', async () => {
+    server.use(
+      http.post(LOGIN_URL, () =>
+        HttpResponse.json({ jwt: buildValidTestToken() }),
+      ),
+    )
+    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    const user = userEvent.setup()
+    renderLogin('/auth')
+
+    await user.type(screen.getByLabelText('Email or username'), 'mike')
+    await user.type(screen.getByLabelText('Password'), 'secret')
+    await user.click(screen.getByRole('button', { name: 'Login' }))
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /browser is blocking storage/i,
+    )
   })
 })

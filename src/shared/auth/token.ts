@@ -4,6 +4,13 @@ export const AUTH_CHANGED_EVENT = 'lets-eat-auth-changed'
 // A token this close to its expiry counts as expired, so a request never starts with a dying token.
 const EXPIRY_MARGIN_MS = 30_000
 
+export class AuthStorageUnavailableError extends Error {
+  constructor() {
+    super('The browser is blocking storage, so the login cannot be kept.')
+    this.name = 'AuthStorageUnavailableError'
+  }
+}
+
 function dispatchAuthChangedEvent(): void {
   if (typeof window === 'undefined') {
     return
@@ -48,7 +55,12 @@ function readStoredToken(): string | null {
     return null
   }
 
-  return window.localStorage.getItem(AUTH_TOKEN_KEY)
+  try {
+    return window.localStorage.getItem(AUTH_TOKEN_KEY)
+  } catch {
+    // Storage is blocked: nobody is logged in.
+    return null
+  }
 }
 
 export function getAuthToken(): string | null {
@@ -61,7 +73,11 @@ export function setAuthToken(token: string): void {
     return
   }
 
-  window.localStorage.setItem(AUTH_TOKEN_KEY, token)
+  try {
+    window.localStorage.setItem(AUTH_TOKEN_KEY, token)
+  } catch {
+    throw new AuthStorageUnavailableError()
+  }
   dispatchAuthChangedEvent()
 }
 
@@ -70,7 +86,11 @@ export function clearAuthToken(): void {
     return
   }
 
-  window.localStorage.removeItem(AUTH_TOKEN_KEY)
+  try {
+    window.localStorage.removeItem(AUTH_TOKEN_KEY)
+  } catch {
+    // Storage is blocked: there is nothing stored to remove.
+  }
   dispatchAuthChangedEvent()
 }
 
