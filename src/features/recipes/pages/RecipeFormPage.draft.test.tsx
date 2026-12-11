@@ -19,6 +19,7 @@ function renderProtectedForm(route: string) {
   return renderWithProviders(
     <Routes>
       <Route path="/auth" element={<p>Login page</p>} />
+      <Route path="/recipes" element={<p>Recipes list</p>} />
       <Route
         path="/recipes/new"
         element={

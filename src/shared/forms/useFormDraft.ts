@@ -1,4 +1,5 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import type { FieldValues, UseFormReturn } from 'react-hook-form'
 import { useLocation } from 'react-router-dom'
 import { z } from 'zod'
 
@@ -40,6 +41,13 @@ export function useFormDraft<Values>(valuesSchema: z.ZodType<Values>) {
   })
   const [submitError, setSubmitError] = useState<string | null>(null)
 
+  const saveDraft = (values: Values, hasSelectedPhoto: boolean) => {
+    window.sessionStorage.setItem(
+      storageKey,
+      JSON.stringify({ values, hadPhoto: hasSelectedPhoto }),
+    )
+  }
+
   const clearDraft = () => {
     window.sessionStorage.removeItem(storageKey)
   }
@@ -57,10 +65,7 @@ export function useFormDraft<Values>(valuesSchema: z.ZodType<Values>) {
       await save()
     } catch (error) {
       if (error instanceof SessionExpiredError) {
-        window.sessionStorage.setItem(
-          storageKey,
-          JSON.stringify({ values, hadPhoto: hasSelectedPhoto }),
-        )
+        saveDraft(values, hasSelectedPhoto)
         clearAuthToken()
         return
       }
@@ -78,6 +83,22 @@ export function useFormDraft<Values>(valuesSchema: z.ZodType<Values>) {
       : null,
     submitError,
     submitGuarded,
+    saveDraft,
     clearDraft,
   }
+}
+
+// Saves the form as a draft while the user types, so nothing is lost when the login expires
+// and the form closes before a submit. Programmatic resets (loading a saved record) are skipped.
+export function useDraftAutosave<Values extends FieldValues>(
+  form: UseFormReturn<Values>,
+  saveDraft: (values: Values, hasSelectedPhoto: boolean) => void,
+  hasSelectedPhoto: boolean,
+) {
+  useEffect(() => {
+    const subscription = form.watch((_values, { name }) => {
+      if (name) saveDraft(form.getValues(), hasSelectedPhoto)
+    })
+    return () => subscription.unsubscribe()
+  }, [form, saveDraft, hasSelectedPhoto])
 }

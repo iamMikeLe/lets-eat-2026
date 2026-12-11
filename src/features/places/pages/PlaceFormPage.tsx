@@ -20,7 +20,7 @@ import {
   useUploadPlaceImage,
 } from '@/features/places/hooks'
 import { SessionExpiredError } from '@/shared/auth/sessionExpired'
-import { useFormDraft } from '@/shared/forms/useFormDraft'
+import { useDraftAutosave, useFormDraft } from '@/shared/forms/useFormDraft'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
@@ -35,7 +35,7 @@ export function PlaceFormPage() {
   const uploadImageMutation = useUploadPlaceImage()
   const deleteImageMutation = useDeletePlaceImage()
 
-  const { draft, notice, submitError, submitGuarded, clearDraft } =
+  const { draft, notice, submitError, submitGuarded, saveDraft, clearDraft } =
     useFormDraft(placeSchema)
 
   const [imageSelection, setImageSelection] = useState<PlaceImageSelection>({
@@ -61,6 +61,8 @@ export function PlaceFormPage() {
       visitedAt: '',
     },
   })
+
+  useDraftAutosave(form, saveDraft, imageSelection.file !== null)
 
   useEffect(() => {
     if (isEditMode && placeQuery.data) {
@@ -249,7 +251,7 @@ export function PlaceFormPage() {
           />
 
           {submitError ? (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-destructive">
               {submitError}
             </p>
           ) : null}

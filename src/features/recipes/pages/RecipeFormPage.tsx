@@ -11,7 +11,7 @@ import {
   useRecipe,
   useUpdateRecipe,
 } from '@/features/recipes/hooks'
-import { useFormDraft } from '@/shared/forms/useFormDraft'
+import { useDraftAutosave, useFormDraft } from '@/shared/forms/useFormDraft'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
@@ -35,7 +35,7 @@ export function RecipeFormPage() {
   const createRecipeMutation = useCreateRecipe()
   const updateRecipeMutation = useUpdateRecipe(recipeId ?? '')
   const image = useRecipeImageField(recipeQuery.data?.imageUrl)
-  const { draft, notice, submitError, submitGuarded, clearDraft } =
+  const { draft, notice, submitError, submitGuarded, saveDraft, clearDraft } =
     useFormDraft(recipeSchema)
 
   const form = useForm<RecipeFormData>({
@@ -49,6 +49,8 @@ export function RecipeFormPage() {
       servings: '',
     },
   })
+
+  useDraftAutosave(form, saveDraft, image.hasSelectedImage)
 
   useEffect(() => {
     if (isEditMode && recipeQuery.data) {
@@ -223,7 +225,7 @@ export function RecipeFormPage() {
           />
 
           {submitError ? (
-            <p role="alert" className="text-sm text-red-600">
+            <p role="alert" className="text-sm text-destructive">
               {submitError}
             </p>
           ) : null}
