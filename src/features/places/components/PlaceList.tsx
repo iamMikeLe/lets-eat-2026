@@ -1,8 +1,9 @@
 import { Heart, MapPin, Pencil, Utensils } from 'lucide-react'
-import { Link } from 'react-router-dom'
+import { Link, useNavigate } from 'react-router-dom'
 
 import type { Place } from '@/features/places/types'
-import { Card, CardContent } from '@/shared/components/ui/card'
+import { EmptyState } from '@/shared/components/EmptyState'
+import { Badge } from '@/shared/components/ui/badge'
 
 type PlaceListProps = {
   places: Place[]
@@ -17,13 +18,25 @@ export function PlaceList({
   onToggleFavorite,
   favoriteLoadingById,
 }: PlaceListProps) {
+  const navigate = useNavigate()
+
   if (!places.length) {
-    return (
-      <Card>
-        <CardContent className="py-10 text-center text-sm text-muted-foreground">
-          No places yet. Add your first one.
-        </CardContent>
-      </Card>
+    return canManage ? (
+      <EmptyState
+        icon={MapPin}
+        title="No places yet"
+        text="Save the first spot you want to remember."
+        action={{
+          label: 'Add a place',
+          onClick: () => navigate('/places/new'),
+        }}
+      />
+    ) : (
+      <EmptyState
+        icon={MapPin}
+        title="No places to show yet"
+        text="Places will show up here once they are added."
+      />
     )
   }
 
@@ -82,15 +95,15 @@ export function PlaceList({
                       onToggleFavorite?.(place)
                     }}
                     disabled={favoriteLoadingById?.[place.id]}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-background/90 shadow-sm backdrop-blur transition-colors hover:bg-background"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/90 shadow-sm backdrop-blur transition-colors hover:bg-background"
                   >
                     <Heart
                       className={
                         place.isFavorite
-                          ? 'text-red-500'
+                          ? 'text-primary'
                           : 'text-muted-foreground'
                       }
-                      size={15}
+                      size={18}
                       fill={place.isFavorite ? 'currentColor' : 'none'}
                     />
                   </button>
@@ -98,9 +111,9 @@ export function PlaceList({
                     to={`/places/${place.id}/edit`}
                     aria-label="Edit place"
                     onClick={(event) => event.stopPropagation()}
-                    className="inline-flex h-8 w-8 items-center justify-center rounded-full bg-background/90 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-background hover:text-foreground"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-background hover:text-foreground"
                   >
-                    <Pencil size={14} />
+                    <Pencil size={16} />
                   </Link>
                 </div>
               ) : null}
@@ -129,17 +142,10 @@ export function PlaceList({
               {place.tags.length > 0 ? (
                 <div className="mt-1 flex flex-wrap gap-1.5">
                   {place.tags.slice(0, 3).map((tag) => (
-                    <span
-                      key={tag}
-                      className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground"
-                    >
-                      {tag}
-                    </span>
+                    <Badge key={tag}>{tag}</Badge>
                   ))}
                   {place.tags.length > 3 ? (
-                    <span className="rounded-full bg-muted px-2 py-0.5 text-[10px] font-medium text-muted-foreground">
-                      +{place.tags.length - 3}
-                    </span>
+                    <Badge>+{place.tags.length - 3}</Badge>
                   ) : null}
                 </div>
               ) : null}

@@ -3,12 +3,14 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useAuth } from '@/features/auth/useAuth'
 import { PlaceList } from '@/features/places/components/PlaceList'
+import { PlaceListSkeleton } from '@/features/places/components/PlaceListSkeleton'
 import {
   useInfinitePlaces,
   usePlaceTags,
   useTogglePlaceFavorite,
 } from '@/features/places/hooks'
 import type { Place } from '@/features/places/types'
+import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
@@ -94,7 +96,7 @@ export function PlacesPage() {
                 onClick={() => setIsTagsExpanded((expanded) => !expanded)}
                 aria-expanded={isTagsExpanded}
                 aria-controls="places-tags-filter"
-                className="inline-flex items-center gap-2 text-sm font-medium text-foreground"
+                className="inline-flex min-h-11 items-center gap-2 text-sm font-medium text-foreground"
               >
                 <ChevronDown
                   size={16}
@@ -110,20 +112,14 @@ export function PlacesPage() {
               {isTagsExpanded ? (
                 <div id="places-tags-filter" className="flex flex-wrap gap-2">
                   {tagsQuery.data?.map((tag) => {
-                    const isActive = selectedTags.includes(tag)
                     return (
-                      <button
+                      <Badge
                         key={tag}
-                        type="button"
+                        selected={selectedTags.includes(tag)}
                         onClick={() => toggleTag(tag)}
-                        className={
-                          isActive
-                            ? 'inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground'
-                            : 'inline-flex h-8 items-center rounded-md border border-input px-3 text-xs font-medium text-muted-foreground'
-                        }
                       >
                         {tag}
-                      </button>
+                      </Badge>
                     )
                   })}
                 </div>
@@ -137,12 +133,23 @@ export function PlacesPage() {
             ) : null}
           </div>
 
-          {placesQuery.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading places...</p>
-          ) : null}
+          {placesQuery.isLoading ? <PlaceListSkeleton /> : null}
 
           {placesQuery.isError ? (
-            <p className="text-sm text-red-600">Could not load places.</p>
+            <div
+              role="alert"
+              className="flex flex-col items-start gap-3 rounded-lg border border-destructive/40 bg-card p-4 sm:flex-row sm:items-center"
+            >
+              <p className="flex-1 text-sm font-medium text-destructive">
+                Could not load places.
+              </p>
+              <Button
+                variant="outline"
+                onClick={() => void placesQuery.refetch()}
+              >
+                Try again
+              </Button>
+            </div>
           ) : null}
 
           {!placesQuery.isLoading && !placesQuery.isError ? (
