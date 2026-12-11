@@ -52,7 +52,7 @@ describe('RecipeFormPage draft', () => {
     const user = userEvent.setup()
 
     const first = renderProtectedForm('/recipes/new')
-    await user.type(screen.getByPlaceholderText('Meal name'), 'Plain rice')
+    await user.type(screen.getByLabelText('Name'), 'Plain rice')
 
     act(() => clearAuthToken())
     expect(await screen.findByText('Login page')).toBeInTheDocument()
@@ -61,7 +61,7 @@ describe('RecipeFormPage draft', () => {
     window.localStorage.setItem(TOKEN_KEY, buildValidTestToken())
     renderProtectedForm('/recipes/new')
 
-    expect(screen.getByPlaceholderText('Meal name')).toHaveValue('Plain rice')
+    expect(screen.getByLabelText('Name')).toHaveValue('Plain rice')
     expect(screen.getByText(NOTICE)).toBeInTheDocument()
   })
 
@@ -81,7 +81,7 @@ describe('RecipeFormPage draft', () => {
 
     renderProtectedForm('/recipes/r1/edit')
 
-    const nameInput = await screen.findByPlaceholderText('Meal name')
+    const nameInput = await screen.findByLabelText('Name')
     await waitFor(() => expect(nameInput).toHaveValue('Draft soup'))
     expect(screen.getByText(NOTICE)).toBeInTheDocument()
   })
@@ -91,7 +91,7 @@ describe('RecipeFormPage draft', () => {
     const user = userEvent.setup()
 
     renderProtectedForm('/recipes/new')
-    await user.type(screen.getByPlaceholderText('Meal name'), 'Plain rice')
+    await user.type(screen.getByLabelText('Name'), 'Plain rice')
     expect(window.sessionStorage.length).toBe(1)
 
     await user.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -104,12 +104,12 @@ describe('RecipeFormPage draft', () => {
     const user = userEvent.setup()
 
     const first = renderProtectedForm('/recipes/new')
-    await user.type(screen.getByPlaceholderText('Meal name'), 'Plain rice')
+    await user.type(screen.getByLabelText('Name'), 'Plain rice')
     first.unmount()
 
     renderProtectedForm('/recipes/new')
 
-    expect(screen.getByPlaceholderText('Meal name')).toHaveValue('')
+    expect(screen.getByLabelText('Name')).toHaveValue('')
     expect(screen.queryByText(NOTICE)).not.toBeInTheDocument()
   })
 
@@ -125,14 +125,14 @@ describe('RecipeFormPage draft', () => {
     const user = userEvent.setup()
 
     const first = renderProtectedForm('/recipes/r1/edit')
-    const nameInput = await screen.findByPlaceholderText('Meal name')
+    const nameInput = await screen.findByLabelText('Name')
     await waitFor(() => expect(nameInput).toHaveValue('Tomato soup'))
     await user.type(nameInput, ' deluxe')
     first.unmount()
 
     renderProtectedForm('/recipes/r1/edit')
 
-    const reopened = await screen.findByPlaceholderText('Meal name')
+    const reopened = await screen.findByLabelText('Name')
     await waitFor(() => expect(reopened).toHaveValue('Tomato soup'))
     expect(screen.queryByText(NOTICE)).not.toBeInTheDocument()
   })
@@ -142,10 +142,7 @@ describe('RecipeFormPage draft', () => {
     const user = userEvent.setup()
 
     const first = renderProtectedForm('/recipes/new')
-    const imageInput = document.querySelector('input[type="file"]')
-    if (!(imageInput instanceof HTMLInputElement)) {
-      throw new Error('Image input not found')
-    }
+    const imageInput = screen.getByLabelText('Photo')
     await user.upload(
       imageInput,
       new File(['pixels'], 'rice.png', { type: 'image/png' }),
@@ -192,13 +189,10 @@ describe('RecipeFormPage draft', () => {
     const user = userEvent.setup()
 
     renderProtectedForm('/recipes/r1/edit')
-    const nameInput = await screen.findByPlaceholderText('Meal name')
+    const nameInput = await screen.findByLabelText('Name')
     await waitFor(() => expect(nameInput).toHaveValue('Tomato soup'))
     await user.type(nameInput, ' deluxe')
-    const imageInput = document.querySelector('input[type="file"]')
-    if (!(imageInput instanceof HTMLInputElement)) {
-      throw new Error('Image input not found')
-    }
+    const imageInput = screen.getByLabelText('Photo')
     await user.upload(
       imageInput,
       new File(['pixels'], 'new.png', { type: 'image/png' }),

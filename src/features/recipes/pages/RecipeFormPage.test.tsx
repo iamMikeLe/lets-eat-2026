@@ -54,12 +54,10 @@ describe('RecipeFormPage', () => {
 
     renderEditForm()
 
-    const nameInput = await screen.findByPlaceholderText('Meal name')
+    const nameInput = await screen.findByLabelText('Name')
     await waitFor(() => expect(nameInput).toHaveValue('Tomato soup'))
-    expect(screen.getByPlaceholderText('Tags (comma separated)')).toHaveValue(
-      'soup, easy',
-    )
-    expect(screen.getByPlaceholderText('Servings')).toHaveValue(4)
+    expect(screen.getByLabelText('Tags')).toHaveValue('soup, easy')
+    expect(screen.getByLabelText('Servings')).toHaveValue(4)
 
     await user.clear(nameInput)
     await user.type(nameInput, 'Tomato basil soup')
@@ -90,14 +88,11 @@ describe('RecipeFormPage', () => {
 
     renderEditForm()
 
-    const nameInput = await screen.findByPlaceholderText('Meal name')
+    const nameInput = await screen.findByLabelText('Name')
     await waitFor(() => expect(nameInput).toHaveValue('Tomato soup'))
     await user.type(nameInput, ' deluxe')
 
-    const imageInput = document.querySelector('input[type="file"]')
-    if (!(imageInput instanceof HTMLInputElement)) {
-      throw new Error('Image input not found')
-    }
+    const imageInput = screen.getByLabelText('Photo')
     await user.upload(
       imageInput,
       new File(['pixels'], 'soup.png', { type: 'image/png' }),
@@ -127,13 +122,12 @@ describe('RecipeFormPage', () => {
 
     renderEditForm()
 
-    const descriptionInput =
-      await screen.findByPlaceholderText('Recipe description')
+    const descriptionInput = await screen.findByLabelText('Description')
     await waitFor(() => expect(descriptionInput).toHaveValue('Warm and simple'))
     await user.clear(descriptionInput)
-    await user.clear(screen.getByPlaceholderText('Prep min'))
-    await user.clear(screen.getByPlaceholderText('Cook min'))
-    await user.clear(screen.getByPlaceholderText('Servings'))
+    await user.clear(screen.getByLabelText('Prep time (min)'))
+    await user.clear(screen.getByLabelText('Cook time (min)'))
+    await user.clear(screen.getByLabelText('Servings'))
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
     expect(await screen.findByText('Recipe detail page')).toBeInTheDocument()
@@ -169,7 +163,7 @@ describe('RecipeFormPage', () => {
       { route: '/recipes/new' },
     )
 
-    await user.type(screen.getByPlaceholderText('Meal name'), 'Plain rice')
+    await user.type(screen.getByLabelText('Name'), 'Plain rice')
     await user.click(screen.getByRole('button', { name: 'Create recipe' }))
 
     expect(await screen.findByText('Recipe detail page')).toBeInTheDocument()
@@ -202,7 +196,7 @@ describe('RecipeFormPage', () => {
       )
 
     const first = renderCreateForm()
-    await user.type(screen.getByPlaceholderText('Meal name'), 'Plain rice')
+    await user.type(screen.getByLabelText('Name'), 'Plain rice')
     await user.click(screen.getByRole('button', { name: 'Create recipe' }))
 
     expect(await screen.findByText('Login page')).toBeInTheDocument()
@@ -212,10 +206,31 @@ describe('RecipeFormPage', () => {
     window.localStorage.setItem('lets-eat-auth-token', buildValidTestToken())
     renderCreateForm()
 
-    expect(screen.getByPlaceholderText('Meal name')).toHaveValue('Plain rice')
+    expect(screen.getByLabelText('Name')).toHaveValue('Plain rice')
     expect(
       screen.getByText('Your draft was restored, please submit again.'),
     ).toBeInTheDocument()
+  })
+
+  it('shows the name error next to the labelled name field', async () => {
+    const user = userEvent.setup()
+
+    renderWithProviders(
+      <Routes>
+        <Route path="/recipes/new" element={<RecipeFormPage />} />
+      </Routes>,
+      { route: '/recipes/new' },
+    )
+
+    await user.click(screen.getByRole('button', { name: 'Create recipe' }))
+
+    const nameInput = screen.getByLabelText('Name')
+    const error = await screen.findByText('Name must be at least 3 characters')
+    expect(nameInput).toBeInvalid()
+    expect(nameInput).toHaveAccessibleDescription(
+      'Name must be at least 3 characters',
+    )
+    expect(error).toHaveClass('text-destructive')
   })
 
   it('shows an error without leaving the form for a 403 with a valid session', async () => {
@@ -233,7 +248,7 @@ describe('RecipeFormPage', () => {
       { route: '/recipes/new' },
     )
 
-    await user.type(screen.getByPlaceholderText('Meal name'), 'Plain rice')
+    await user.type(screen.getByLabelText('Name'), 'Plain rice')
     await user.click(screen.getByRole('button', { name: 'Create recipe' }))
 
     expect(
