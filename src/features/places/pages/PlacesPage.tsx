@@ -9,8 +9,6 @@ import {
   useTogglePlaceFavorite,
 } from '@/features/places/hooks'
 import type { Place } from '@/features/places/types'
-import { AppHeader } from '@/shared/components/AppHeader'
-import { AppNavBottom } from '@/shared/components/AppNav'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
@@ -75,10 +73,8 @@ export function PlacesPage() {
   }
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-secondary/40 via-background to-background">
-      <AppHeader addHref="/places/new" addLabel="Add place" />
-
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 pb-24 sm:px-6 sm:py-8">
+    <>
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
         <section className="space-y-3">
           <div className="space-y-3 rounded-xl border border-border/80 bg-card p-4 text-card-foreground">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -180,8 +176,6 @@ export function PlacesPage() {
           ) : null}
         </section>
       </main>
-
-      <AppNavBottom />
-    </div>
+    </>
   )
 }
