@@ -19,6 +19,7 @@ import {
   updatePlace,
   uploadPlaceImage,
 } from './api'
+import type { UploadProgressCallback } from './api'
 import type { DishPayload, PlacePayload, PlacesQueryParams } from './types'
 
 export const placesQueryKey = ['places'] as const
@@ -169,7 +170,7 @@ export function useUploadPlaceImage() {
       onProgress,
     }: {
       file: File
-      onProgress?: (progressPercent: number) => void
+      onProgress?: UploadProgressCallback
     }) => uploadPlaceImage(file, onProgress),
   })
 }
