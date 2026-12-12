@@ -15,6 +15,7 @@ You work exactly one issue in the worktree you were started in. `CLAUDE.md` hold
    `.claude/templates/git/branch-naming.md` (a worktree can start from an older commit or another
    branch; this starts yours from develop without carrying any of its commits). Check that
    `git log origin/develop..HEAD` prints nothing.
+   Create no other branch (no scratch or placeholder branches); work only on this one.
 2. Read `CLAUDE.md` and every file you'll touch. Open the closest existing example of what you're
    adding and match its shape.
 3. If something blocking is unclear, reply `BLOCKED:` with your questions and stop.
