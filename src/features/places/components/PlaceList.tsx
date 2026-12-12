@@ -58,7 +58,7 @@ export function PlaceList({
             to={`/places/${place.id}`}
             title={place.name}
             titleClassName="line-clamp-1 text-base font-semibold tracking-tight"
-            className="rounded-xl border-border/60 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-1 hover:ring-primary/30"
+            className="flex flex-col rounded-xl border-border/60 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-1 hover:ring-primary/30"
             bodyClassName="flex flex-1 flex-col gap-2 p-4"
             media={
               <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
