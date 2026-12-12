@@ -28,9 +28,9 @@ export function AppNavBottom() {
             key={to}
             to={to}
             className={cn(
-              'inline-flex h-12 flex-col items-center justify-center gap-0.5 rounded-md text-[11px] font-medium transition-colors',
+              'inline-flex h-12 flex-col items-center justify-center gap-0.5 rounded-md text-xs font-medium transition-colors',
               isTabActive(pathname, to)
-                ? 'bg-primary/10 text-primary'
+                ? 'bg-primary/10 text-foreground'
                 : 'text-muted-foreground hover:text-foreground',
             )}
           >
@@ -42,7 +42,7 @@ export function AppNavBottom() {
           <Link
             to={addTarget.href}
             aria-label={addTarget.label}
-            className="inline-flex h-12 flex-col items-center justify-center gap-0.5 rounded-md bg-primary text-[11px] font-medium text-primary-foreground shadow-sm"
+            className="inline-flex h-12 flex-col items-center justify-center gap-0.5 rounded-md bg-primary text-xs font-medium text-primary-foreground shadow-sm"
           >
             <Plus size={18} />
             <span>Add</span>
