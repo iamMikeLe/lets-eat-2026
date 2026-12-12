@@ -7,6 +7,11 @@ import { AppRouter } from '@/routes'
 import { renderWithProviders } from '@/test/render'
 import { server } from '@/test/server'
 
+const exportMenuToPdf = vi.fn()
+vi.mock('../pdf', () => ({
+  exportMenuToPdf: (...args: unknown[]) => exportMenuToPdf(...args),
+}))
+
 const MEALS_URL = 'https://api.mike-le.info/api/meals'
 
 function mealsResponse(names: string[]) {
@@ -152,5 +157,54 @@ describe('MenuBuilderPage', () => {
     expect(
       await screen.findByText(/couldn't fetch the dishes/i),
     ).toBeInTheDocument()
+  })
+
+  it('exports the PDF only once a dish is on the page', async () => {
+    exportMenuToPdf.mockResolvedValue({ missingPhotos: [] })
+    const user = await openMenu(['Soup'])
+    const button = screen.getByRole('button', { name: 'Export PDF' })
+    expect(button).toBeDisabled()
+
+    await user.click(screen.getByRole('button', { name: /^Soup/ }))
+    await user.click(screen.getByRole('button', { name: 'Empty slot 1' }))
+    expect(button).toBeEnabled()
+    await user.click(button)
+
+    expect(exportMenuToPdf).toHaveBeenCalledWith(
+      expect.objectContaining({ layout: 'pictures', title: 'Menu' }),
+    )
+  })
+
+  it('shows a busy state while the PDF renders and names dishes without a photo', async () => {
+    let finish: (result: { missingPhotos: string[] }) => void = () => {}
+    exportMenuToPdf.mockReturnValue(
+      new Promise((resolve) => {
+        finish = resolve
+      }),
+    )
+    const user = await openMenu(['Soup'])
+    await user.click(screen.getByRole('button', { name: /^Soup/ }))
+    await user.click(screen.getByRole('button', { name: 'Empty slot 1' }))
+
+    await user.click(screen.getByRole('button', { name: 'Export PDF' }))
+    expect(screen.getByRole('button', { name: 'Exporting…' })).toBeDisabled()
+
+    finish({ missingPhotos: ['Soup'] })
+    expect(await screen.findByText(/No photo for: Soup/)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Export PDF' })).toBeEnabled()
+  })
+
+  it('tells the user when the PDF could not be made', async () => {
+    exportMenuToPdf.mockRejectedValue(new Error('boom'))
+    const user = await openMenu(['Soup'])
+    await user.click(screen.getByRole('button', { name: /^Soup/ }))
+    await user.click(screen.getByRole('button', { name: 'Empty slot 1' }))
+
+    await user.click(screen.getByRole('button', { name: 'Export PDF' }))
+
+    expect(
+      await screen.findByText(/The PDF could not be created/),
+    ).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Export PDF' })).toBeEnabled()
   })
 })

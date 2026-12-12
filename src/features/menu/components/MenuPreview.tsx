@@ -3,7 +3,11 @@ import type { CSSProperties } from 'react'
 import type { Recipe } from '@/features/recipes/types'
 
 import {
+  DIVIDER_ARM_MM,
+  DIVIDER_GAP_MM,
+  DIVIDER_GLYPH_MM,
   DIVIDER_RECT,
+  FOOTER_PADDING_MM,
   FOOTER_RECT,
   PAGE_HEIGHT_MM,
   PAGE_WIDTH_MM,
@@ -99,17 +103,25 @@ export function MenuPreview({
       />
       <div
         aria-hidden="true"
-        className="absolute flex items-center justify-center gap-2"
-        style={rectStyle(DIVIDER_RECT)}
+        className="absolute flex items-center justify-center"
+        style={{ ...rectStyle(DIVIDER_RECT), gap: mm(DIVIDER_GAP_MM) }}
       >
         <span
-          style={{ width: mm(20), borderTop: `0.5px solid ${PAPER.rule}` }}
+          style={{
+            width: mm(DIVIDER_ARM_MM),
+            borderTop: `0.5px solid ${PAPER.rule}`,
+          }}
         />
-        <span style={{ color: PAPER.mutedText, fontSize: mm(3) }}>
+        <span
+          style={{ color: PAPER.mutedText, fontSize: mm(DIVIDER_GLYPH_MM) }}
+        >
           &#10086;
         </span>
         <span
-          style={{ width: mm(20), borderTop: `0.5px solid ${PAPER.rule}` }}
+          style={{
+            width: mm(DIVIDER_ARM_MM),
+            borderTop: `0.5px solid ${PAPER.rule}`,
+          }}
         />
       </div>
 
@@ -135,7 +147,7 @@ export function MenuPreview({
         className="absolute m-0 text-center"
         style={{
           ...rectStyle(FOOTER_RECT),
-          paddingTop: mm(2),
+          paddingTop: mm(FOOTER_PADDING_MM),
           fontSize: mm(TYPE_MM.footer),
           color: PAPER.mutedText,
         }}

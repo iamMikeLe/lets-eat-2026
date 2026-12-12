@@ -1,14 +1,9 @@
 import { jsPDF } from 'jspdf'
 
+import { loadImage } from '@/shared/lib/images'
+
 import { getRecipes } from './api'
 import type { Recipe } from './types'
-
-type LoadedImage = {
-  dataUrl: string
-  format: 'JPEG' | 'PNG'
-  width: number
-  height: number
-}
 
 // Iterate all paginated recipes
 export async function fetchAllRecipes(): Promise<Recipe[]> {
@@ -25,41 +20,6 @@ export async function fetchAllRecipes(): Promise<Recipe[]> {
   }
 
   return all
-}
-
-async function blobToDataUrl(blob: Blob): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result as string)
-    reader.onerror = () => reject(reader.error)
-    reader.readAsDataURL(blob)
-  })
-}
-
-async function readImageDimensions(
-  dataUrl: string,
-): Promise<{ width: number; height: number }> {
-  return new Promise((resolve, reject) => {
-    const img = new Image()
-    img.onload = () =>
-      resolve({ width: img.naturalWidth, height: img.naturalHeight })
-    img.onerror = () => reject(new Error('Failed to decode image'))
-    img.src = dataUrl
-  })
-}
-
-async function loadImage(url: string): Promise<LoadedImage | null> {
-  try {
-    const response = await fetch(url, { mode: 'cors' })
-    if (!response.ok) return null
-    const blob = await response.blob()
-    const dataUrl = await blobToDataUrl(blob)
-    const { width, height } = await readImageDimensions(dataUrl)
-    const format: 'JPEG' | 'PNG' = blob.type.includes('png') ? 'PNG' : 'JPEG'
-    return { dataUrl, format, width, height }
-  } catch {
-    return null
-  }
 }
 
 // 1x2 grid: 2 recipes per page (stacked vertically)

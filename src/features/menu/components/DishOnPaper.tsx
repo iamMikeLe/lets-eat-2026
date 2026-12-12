@@ -3,7 +3,12 @@ import type { Recipe } from '@/features/recipes/types'
 import {
   DESCRIPTION_LINE_HEIGHT,
   DESCRIPTION_MAX_LINES,
+  DESCRIPTION_NAME_LINE_HEIGHT,
   NAME_MAX_LINES,
+  NAME_OFFSET_MM,
+  PICTURE_NAME_LINE_HEIGHT,
+  TAG_LETTER_SPACING_EM,
+  TEXT_GAP_MM,
   PAPER,
   TYPE_MM,
   type MenuLayout,
@@ -33,9 +38,9 @@ export function DishOnPaper({ dish, layout, parts }: DishOnPaperProps) {
             position: 'absolute',
             left: 0,
             width: mm(parts.slot.width),
-            top: mm(parts.photo.height + 2),
+            top: mm(parts.photo.height + NAME_OFFSET_MM),
             fontSize: mm(TYPE_MM.pictureName),
-            lineHeight: 1.2,
+            lineHeight: PICTURE_NAME_LINE_HEIGHT,
             color: PAPER.text,
           }}
         >
@@ -54,14 +59,14 @@ export function DishOnPaper({ dish, layout, parts }: DishOnPaperProps) {
       {text ? (
         <div
           className="flex flex-col justify-center"
-          style={{ ...rectStyle(text, parts.slot), gap: mm(1.5) }}
+          style={{ ...rectStyle(text, parts.slot), gap: mm(TEXT_GAP_MM) }}
         >
           <h3
             className="m-0 font-display font-semibold"
             style={{
               ...clampStyle(NAME_MAX_LINES),
               fontSize: mm(TYPE_MM.descriptionName),
-              lineHeight: 1.15,
+              lineHeight: DESCRIPTION_NAME_LINE_HEIGHT,
               color: PAPER.text,
             }}
           >
@@ -73,7 +78,7 @@ export function DishOnPaper({ dish, layout, parts }: DishOnPaperProps) {
               style={{
                 ...clampStyle(1),
                 fontSize: mm(TYPE_MM.tags),
-                letterSpacing: '0.08em',
+                letterSpacing: `${TAG_LETTER_SPACING_EM}em`,
                 color: PAPER.mutedText,
               }}
             >
