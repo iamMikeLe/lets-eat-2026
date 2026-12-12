@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { deletePlace, updatePlace } from './api'
+import { deletePlace, togglePlaceFavorite, updatePlace } from './api'
 import { setAuthToken } from '@/shared/auth/token'
 import { buildValidTestToken } from '@/test/jwt'
 import { server } from '@/test/server'
@@ -65,5 +65,30 @@ describe('place writes with an id that Strapi does not know', () => {
 
     await expect(deletePlace('42')).resolves.toBeUndefined()
     expect(deletedPaths).toEqual(['42', 'abc'])
+  })
+
+  it('looks the place up and retries the favourite toggle with its documentId', async () => {
+    const putBodies: Record<string, unknown> = {}
+    server.use(
+      http.put(`${PLACES}/:id`, async ({ params, request }) => {
+        putBodies[String(params.id)] = await request.json()
+        return params.id === 'abc'
+          ? HttpResponse.json({
+              data: { documentId: 'abc', name: 'X', isFavorite: true },
+            })
+          : notFound()
+      }),
+      http.get(PLACES, () =>
+        HttpResponse.json({ data: [{ id: 42, documentId: 'abc' }] }),
+      ),
+    )
+
+    const result = await togglePlaceFavorite('42', true)
+
+    expect(result).toMatchObject({ id: 'abc', isFavorite: true })
+    expect(putBodies).toEqual({
+      '42': { data: { isFavorite: true } },
+      abc: { data: { isFavorite: true } },
+    })
   })
 })
