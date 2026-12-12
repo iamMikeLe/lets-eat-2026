@@ -155,7 +155,7 @@ export function RecipeFormPage() {
   }
 
   return (
-    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-8 sm:px-6 sm:pt-10">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-8 sm:px-6 sm:py-10">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight">
           {isEditMode ? 'Edit recipe' : 'Create recipe'}
@@ -174,7 +174,10 @@ export function RecipeFormPage() {
       ) : null}
 
       <section className="rounded-lg border bg-card p-4 sm:p-6 text-card-foreground">
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-5">
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-5 [&_input]:scroll-mb-[calc(9rem+env(safe-area-inset-bottom))] [&_textarea]:scroll-mb-[calc(9rem+env(safe-area-inset-bottom))] sm:[&_input]:scroll-mb-0 sm:[&_textarea]:scroll-mb-0"
+        >
           <RecipeFormField
             label="Name"
             error={form.formState.errors.name?.message}
