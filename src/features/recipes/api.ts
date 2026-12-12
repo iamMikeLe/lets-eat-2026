@@ -9,6 +9,7 @@ import {
   buildSingleEntryFallbackQuery,
   parseJsonResponse,
   parseProtectedJsonResponse,
+  sendMutationWithRetry,
   handleProtectedAuthFailure,
   type StrapiListResponse,
   type StrapiPagination,
@@ -23,21 +24,6 @@ import type {
 
 export { deleteMealImageByUrl, uploadMealImage } from './uploads'
 export type { UploadProgressCallback } from './uploads'
-
-async function resolveMutationIdentifier(identifier: string): Promise<string> {
-  const response = await fetch(
-    `${BASE_URL}?${buildSingleEntryFallbackQuery(identifier)}`,
-  )
-  const responseJson =
-    await parseJsonResponse<StrapiListResponse<unknown>>(response)
-  const matchedEntry = responseJson.data[0]
-
-  if (!matchedEntry) {
-    return identifier
-  }
-
-  return getEntryIdentifier(matchedEntry) || identifier
-}
 
 function buildListQuery(params: RecipesQueryParams): string {
   const searchParams = new URLSearchParams()
@@ -164,26 +150,14 @@ export async function updateRecipe(
   id: string,
   payload: RecipePayload,
 ): Promise<Recipe> {
-  const requestBody = JSON.stringify({ data: payload })
-  let targetIdentifier = id
-  let response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
+  const { response, targetIdentifier } = await sendMutationWithRetry({
+    baseUrl: BASE_URL,
+    id,
     method: 'PUT',
-    headers: buildAuthHeaders(),
-    body: requestBody,
+    body: JSON.stringify({ data: payload }),
+    lookupQuery: buildSingleEntryFallbackQuery(id),
+    getEntryIdentifier,
   })
-
-  if (response.status === 404) {
-    const resolvedIdentifier = await resolveMutationIdentifier(id)
-
-    if (resolvedIdentifier !== id) {
-      targetIdentifier = resolvedIdentifier
-      response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
-        method: 'PUT',
-        headers: buildAuthHeaders(),
-        body: requestBody,
-      })
-    }
-  }
 
   const responseJson =
     await parseProtectedJsonResponse<StrapiSingleResponse<unknown>>(response)
@@ -199,26 +173,14 @@ export async function toggleRecipeFavorite(
   id: string,
   isFavorite: boolean,
 ): Promise<Recipe> {
-  const requestBody = JSON.stringify({ data: { isFavorite } })
-  let targetIdentifier = id
-  let response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
+  const { response, targetIdentifier } = await sendMutationWithRetry({
+    baseUrl: BASE_URL,
+    id,
     method: 'PUT',
-    headers: buildAuthHeaders(),
-    body: requestBody,
+    body: JSON.stringify({ data: { isFavorite } }),
+    lookupQuery: buildSingleEntryFallbackQuery(id),
+    getEntryIdentifier,
   })
-
-  if (response.status === 404) {
-    const resolvedIdentifier = await resolveMutationIdentifier(id)
-
-    if (resolvedIdentifier !== id) {
-      targetIdentifier = resolvedIdentifier
-      response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
-        method: 'PUT',
-        headers: buildAuthHeaders(),
-        body: requestBody,
-      })
-    }
-  }
 
   const responseJson =
     await parseProtectedJsonResponse<StrapiSingleResponse<unknown>>(response)
@@ -233,23 +195,13 @@ export async function toggleRecipeFavorite(
 }
 
 export async function deleteRecipe(id: string): Promise<void> {
-  let targetIdentifier = id
-  let response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
+  const { response, targetIdentifier } = await sendMutationWithRetry({
+    baseUrl: BASE_URL,
+    id,
     method: 'DELETE',
-    headers: buildAuthHeaders(false),
+    lookupQuery: buildSingleEntryFallbackQuery(id),
+    getEntryIdentifier,
   })
-
-  if (response.status === 404) {
-    const resolvedIdentifier = await resolveMutationIdentifier(id)
-
-    if (resolvedIdentifier !== id) {
-      targetIdentifier = resolvedIdentifier
-      response = await fetch(`${BASE_URL}/${targetIdentifier}`, {
-        method: 'DELETE',
-        headers: buildAuthHeaders(false),
-      })
-    }
-  }
 
   if (!response.ok) {
     handleProtectedAuthFailure(response.status)
