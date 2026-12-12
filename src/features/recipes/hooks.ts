@@ -17,6 +17,7 @@ import {
   uploadMealImage,
   type UploadProgressCallback,
 } from './api'
+export { RecipeNotFoundError } from './api'
 import type { RecipePayload, RecipesQueryParams } from './types'
 
 export const recipesQueryKey = ['recipes'] as const

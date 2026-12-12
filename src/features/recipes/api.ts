@@ -105,6 +105,13 @@ export async function getRecipeTags(): Promise<string[]> {
   return [...tagsSet].sort((a, b) => a.localeCompare(b))
 }
 
+export class RecipeNotFoundError extends Error {
+  constructor(id: string) {
+    super(`Recipe with id "${id}" was not found`)
+    this.name = 'RecipeNotFoundError'
+  }
+}
+
 export async function getRecipeById(id: string): Promise<Recipe> {
   const response = await fetch(`${BASE_URL}/${id}`)
 
@@ -113,7 +120,7 @@ export async function getRecipeById(id: string): Promise<Recipe> {
       await parseJsonResponse<StrapiSingleResponse<unknown>>(response)
 
     if (!responseJson.data) {
-      throw new Error(`Recipe with id "${id}" was not found`)
+      throw new RecipeNotFoundError(id)
     }
 
     return normalizeRecipe(responseJson.data)
@@ -131,7 +138,7 @@ export async function getRecipeById(id: string): Promise<Recipe> {
   const fallbackMeal = fallbackJson.data[0]
 
   if (!fallbackMeal) {
-    throw new Error(`Recipe with id "${id}" was not found`)
+    throw new RecipeNotFoundError(id)
   }
 
   return normalizeRecipe(fallbackMeal)
