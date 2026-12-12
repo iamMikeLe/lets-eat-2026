@@ -7,6 +7,14 @@ import { RecipesPage } from '@/features/recipes/pages/RecipesPage'
 import { renderWithProviders } from '@/test/render'
 import { server } from '@/test/server'
 
+// The export builds a real PDF; the page only needs to react to its outcome.
+vi.mock('@/features/recipes/pdf', () => ({
+  fetchAllRecipes: vi.fn().mockResolvedValue([]),
+  exportRecipesToPdf: vi
+    .fn()
+    .mockRejectedValue(new Error('Could not load the font Fraunces')),
+}))
+
 const MEALS_URL = 'https://api.mike-le.info/api/meals'
 
 const emptyList = {
@@ -70,5 +78,20 @@ describe('RecipesPage', () => {
     await user.click(screen.getByRole('button', { name: 'Try again' }))
 
     expect(await screen.findByText('Tomato soup')).toBeInTheDocument()
+  })
+
+  it('shows a message when the PDF export fails', async () => {
+    server.use(http.get(MEALS_URL, () => HttpResponse.json(emptyList)))
+    const user = userEvent.setup()
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+
+    renderWithProviders(<RecipesPage />)
+    await user.click(
+      await screen.findByRole('button', { name: 'Export PDF of all recipes' }),
+    )
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      /couldn't export the recipes/i,
+    )
   })
 })

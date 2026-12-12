@@ -22,7 +22,10 @@ vi.mock('jspdf', async (importOriginal) => {
 })
 
 // Fonts and canvas photos need a browser; the layout code is what is tested.
-vi.mock('./pdfFonts', () => ({ registerMenuFonts: vi.fn() }))
+vi.mock('@/shared/lib/pdfFonts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/shared/lib/pdfFonts')>()),
+  registerPdfFonts: vi.fn(),
+}))
 const cropPhoto = vi.fn<(url: string) => Promise<string | null>>()
 vi.mock('./photoCrop', () => ({
   cropPhoto: (url: string) => cropPhoto(url),

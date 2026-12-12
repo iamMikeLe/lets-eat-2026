@@ -7,11 +7,11 @@ import { describe, expect, it } from 'vitest'
 
 import { server } from '@/test/server'
 
-import { registerMenuFonts } from './pdfFonts'
+import { registerPdfFonts } from './pdfFonts'
 
 const FONT_URLS = 'http://localhost/src/assets/fonts/:file'
 
-describe('registerMenuFonts', () => {
+describe('registerPdfFonts', () => {
   it('registers the heading and text fonts on the document', async () => {
     server.use(
       http.get(FONT_URLS, async ({ params }) => {
@@ -25,7 +25,7 @@ describe('registerMenuFonts', () => {
     )
     const pdf = new jsPDF()
 
-    await registerMenuFonts(pdf)
+    await registerPdfFonts(pdf)
 
     const fonts = pdf.getFontList()
     expect(fonts.Fraunces).toEqual(expect.arrayContaining(['normal', 'bold']))
@@ -37,7 +37,7 @@ describe('registerMenuFonts', () => {
       http.get(FONT_URLS, () => new HttpResponse(null, { status: 404 })),
     )
 
-    await expect(registerMenuFonts(new jsPDF())).rejects.toThrow(
+    await expect(registerPdfFonts(new jsPDF())).rejects.toThrow(
       /Could not load the font/,
     )
   })
