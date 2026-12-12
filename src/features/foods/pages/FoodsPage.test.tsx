@@ -34,7 +34,7 @@ describe('FoodsPage', () => {
     renderWithProviders(<FoodsPage />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not load foods.',
+      "We couldn't fetch the foods",
     )
     expect(
       screen.getByRole('button', { name: 'Try again' }),

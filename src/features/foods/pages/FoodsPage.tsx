@@ -2,6 +2,8 @@ import { useMemo, useState } from 'react'
 
 import { FoodList } from '@/features/foods/components/FoodList'
 import { useFoods } from '@/features/foods/hooks'
+import { FoodListSkeleton } from '@/features/foods/components/FoodListSkeleton'
+import { ErrorAlert } from '@/shared/components/ErrorAlert'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
@@ -58,27 +60,14 @@ export function FoodsPage() {
             ) : null}
           </div>
 
-          {foodsQuery.isLoading ? (
-            <p role="status" className="text-sm text-muted-foreground">
-              Loading foods...
-            </p>
-          ) : null}
+          {foodsQuery.isLoading ? <FoodListSkeleton /> : null}
 
           {foodsQuery.isError ? (
-            <div
-              role="alert"
-              className="flex flex-col items-start gap-3 rounded-lg border border-destructive/40 bg-card p-4 sm:flex-row sm:items-center"
-            >
-              <p className="flex-1 text-sm font-medium text-destructive">
-                Could not load foods.
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => void foodsQuery.refetch()}
-              >
-                Try again
-              </Button>
-            </div>
+            <ErrorAlert
+              title="We couldn't fetch the foods"
+              text="Check your connection and try again."
+              onRetry={() => void foodsQuery.refetch()}
+            />
           ) : null}
 
           {!foodsQuery.isLoading && !foodsQuery.isError ? (

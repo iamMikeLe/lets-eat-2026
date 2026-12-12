@@ -1,4 +1,3 @@
-import { TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useAuth } from '@/features/auth/useAuth'
@@ -13,7 +12,7 @@ import {
   RecipeListSkeleton,
 } from '@/features/recipes/components/RecipeList'
 import type { Recipe } from '@/features/recipes/types'
-import { EmptyState } from '@/shared/components/EmptyState'
+import { ErrorAlert } from '@/shared/components/ErrorAlert'
 
 export function RecipesPage() {
   const { isAuthenticated } = useAuth()
@@ -130,17 +129,11 @@ export function RecipesPage() {
       {recipesQuery.isLoading ? <RecipeListSkeleton /> : null}
 
       {recipesQuery.isError ? (
-        <div role="alert">
-          <EmptyState
-            icon={TriangleAlert}
-            title="We couldn't fetch the recipes"
-            text="Check your connection and try again."
-            action={{
-              label: 'Try again',
-              onClick: () => void recipesQuery.refetch(),
-            }}
-          />
-        </div>
+        <ErrorAlert
+          title="We couldn't fetch the recipes"
+          text="Check your connection and try again."
+          onRetry={() => void recipesQuery.refetch()}
+        />
       ) : null}
 
       {!recipesQuery.isLoading && !recipesQuery.isError ? (

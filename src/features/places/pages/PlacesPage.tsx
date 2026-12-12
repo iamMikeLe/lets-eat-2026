@@ -10,6 +10,7 @@ import {
   useTogglePlaceFavorite,
 } from '@/features/places/hooks'
 import type { Place } from '@/features/places/types'
+import { ErrorAlert } from '@/shared/components/ErrorAlert'
 import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
@@ -136,20 +137,11 @@ export function PlacesPage() {
           {placesQuery.isLoading ? <PlaceListSkeleton /> : null}
 
           {placesQuery.isError ? (
-            <div
-              role="alert"
-              className="flex flex-col items-start gap-3 rounded-lg border border-destructive/40 bg-card p-4 sm:flex-row sm:items-center"
-            >
-              <p className="flex-1 text-sm font-medium text-destructive">
-                Could not load places.
-              </p>
-              <Button
-                variant="outline"
-                onClick={() => void placesQuery.refetch()}
-              >
-                Try again
-              </Button>
-            </div>
+            <ErrorAlert
+              title="We couldn't fetch the places"
+              text="Check your connection and try again."
+              onRetry={() => void placesQuery.refetch()}
+            />
           ) : null}
 
           {!placesQuery.isLoading && !placesQuery.isError ? (

@@ -51,7 +51,7 @@ describe('PlacesPage', () => {
     renderWithProviders(<PlacesPage />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Could not load places.',
+      "We couldn't fetch the places",
     )
 
     shouldFail = false
