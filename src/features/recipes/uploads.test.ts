@@ -11,8 +11,11 @@ const API = 'https://api.mike-le.info/api'
 const photo = new File(['x'], 'soup.jpg', { type: 'image/jpeg' })
 
 describe('meal image uploads', () => {
+  let token: string
+
   beforeEach(() => {
-    setAuthToken(buildValidTestToken())
+    token = buildValidTestToken()
+    setAuthToken(token)
   })
 
   it('uploads a file and returns its full image url', async () => {
@@ -27,7 +30,7 @@ describe('meal image uploads', () => {
     await expect(uploadMealImage(photo)).resolves.toBe(
       'https://api.mike-le.info/uploads/soup.jpg',
     )
-    expect(authorization).toBe(`Bearer ${buildValidTestToken()}`)
+    expect(authorization).toBe(`Bearer ${token}`)
   })
 
   it('fails when the server rejects the upload', async () => {
