@@ -1,7 +1,7 @@
 # lets-eat-2026
 
 A React 19 + Vite single-page app for keeping recipes, places and their dishes, and a combined foods
-list. React Query, react-hook-form + zod, Tailwind + shadcn/ui, light and dark themes, Google Maps.
+list. React Query, react-hook-form + zod, Tailwind + shadcn/ui, light and dark themes.
 Data comes from the server-strapi API (`api.mike-le.info`); deployed to Vercel.
 
 ## Commands

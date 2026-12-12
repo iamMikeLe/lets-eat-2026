@@ -252,7 +252,7 @@ Draft issues, in order. Every screen or component issue shares these criteria:
 ### Unrelated follow-ups (not part of the redesign)
 
 - Bring `features/recipes/api.ts` (607 lines) and `features/places/api.ts` (602) under 300 lines.
-- Remove the unused Google Maps packages, or fix the CLAUDE.md mention.
+- Remove the unused Google Maps packages, or fix the CLAUDE.md mention. (done, #25)
 - Replace `window.confirm` with a dialog.
 - Optional branded PDF.
 - Show and edit ingredients and steps (see below).
