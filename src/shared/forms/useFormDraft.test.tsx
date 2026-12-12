@@ -13,7 +13,12 @@ const TOKEN_KEY = 'lets-eat-auth-token'
 
 function renderDraftHook(route: string) {
   const wrapper = ({ children }: PropsWithChildren) => (
-    <MemoryRouter initialEntries={[route]}>{children}</MemoryRouter>
+    <MemoryRouter
+      initialEntries={[route]}
+      future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
+    >
+      {children}
+    </MemoryRouter>
   )
   return renderHook(() => useFormDraft(schema), { wrapper })
 }
