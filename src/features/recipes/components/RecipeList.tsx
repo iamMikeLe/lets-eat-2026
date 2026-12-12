@@ -3,6 +3,7 @@ import { Link, useNavigate } from 'react-router-dom'
 
 import type { Recipe } from '@/features/recipes/types'
 import { EmptyState } from '@/shared/components/EmptyState'
+import { ListCard } from '@/shared/components/ListCard'
 import { Badge } from '@/shared/components/ui/badge'
 import { cn } from '@/shared/lib/utils'
 
@@ -93,82 +94,77 @@ export function RecipeList({
   return (
     <ul className={cn(gridClasses, 'm-0 list-none p-0')}>
       {recipes.map((recipe) => (
-        <li
+        <ListCard
           key={recipe.id}
-          className="relative overflow-hidden rounded-2xl border border-border bg-card text-card-foreground shadow-md transition-shadow hover:shadow-lg"
-        >
-          <div className="relative aspect-[4/3] w-full overflow-hidden bg-accent text-accent-foreground">
-            {recipe.imageUrl ? (
-              <img
-                src={recipe.imageUrl}
-                alt=""
-                className="h-full w-full object-cover"
-                loading="lazy"
-              />
-            ) : (
-              <div className="flex h-full w-full items-center justify-center">
-                <UtensilsCrossed size={72} strokeWidth={1.5} aria-hidden />
-              </div>
-            )}
-
-            {typeof recipe.rating === 'number' && recipe.rating > 0 ? (
-              <span className="absolute left-2 top-2 inline-flex items-center rounded-full bg-card/90 px-2.5 py-1 text-xs font-semibold text-foreground shadow-sm backdrop-blur">
-                {recipe.rating.toFixed(1)} ★
-              </span>
-            ) : null}
-          </div>
-
-          {canManage ? (
-            <div className="absolute right-2 top-2 z-10 flex gap-1.5">
-              <button
-                type="button"
-                aria-label={`Favourite ${recipe.name}`}
-                aria-pressed={Boolean(recipe.isFavorite)}
-                onClick={() => onToggleFavorite?.(recipe)}
-                disabled={favoriteLoadingById?.[recipe.id]}
-                className={cn(
-                  actionButtonClasses,
-                  recipe.isFavorite && 'text-primary',
-                )}
-              >
-                <Heart
-                  size={20}
-                  aria-hidden="true"
-                  fill={recipe.isFavorite ? 'currentColor' : 'none'}
+          to={`/recipes/${recipe.id}`}
+          title={recipe.name}
+          titleClassName="line-clamp-2 font-display text-xl font-semibold"
+          className="rounded-2xl shadow-md transition-shadow hover:shadow-lg"
+          bodyClassName="space-y-2 p-4"
+          media={
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-accent text-accent-foreground">
+              {recipe.imageUrl ? (
+                <img
+                  src={recipe.imageUrl}
+                  alt=""
+                  className="h-full w-full object-cover"
+                  loading="lazy"
                 />
-              </button>
-              <Link
-                to={`/recipes/${recipe.id}/edit`}
-                aria-label={`Edit ${recipe.name}`}
-                className={actionButtonClasses}
-              >
-                <Pencil size={18} aria-hidden="true" />
-              </Link>
+              ) : (
+                <div className="flex h-full w-full items-center justify-center">
+                  <UtensilsCrossed size={72} strokeWidth={1.5} aria-hidden />
+                </div>
+              )}
+
+              {typeof recipe.rating === 'number' && recipe.rating > 0 ? (
+                <span className="absolute left-2 top-2 inline-flex items-center rounded-full bg-card/90 px-2.5 py-1 text-xs font-semibold text-foreground shadow-sm backdrop-blur">
+                  {recipe.rating.toFixed(1)} ★
+                </span>
+              ) : null}
+            </div>
+          }
+          actions={
+            canManage ? (
+              <>
+                <button
+                  type="button"
+                  aria-label={`Favourite ${recipe.name}`}
+                  aria-pressed={Boolean(recipe.isFavorite)}
+                  onClick={() => onToggleFavorite?.(recipe)}
+                  disabled={favoriteLoadingById?.[recipe.id]}
+                  className={cn(
+                    actionButtonClasses,
+                    recipe.isFavorite && 'text-primary',
+                  )}
+                >
+                  <Heart
+                    size={20}
+                    aria-hidden="true"
+                    fill={recipe.isFavorite ? 'currentColor' : 'none'}
+                  />
+                </button>
+                <Link
+                  to={`/recipes/${recipe.id}/edit`}
+                  aria-label={`Edit ${recipe.name}`}
+                  className={actionButtonClasses}
+                >
+                  <Pencil size={18} aria-hidden="true" />
+                </Link>
+              </>
+            ) : null
+          }
+        >
+          {recipe.tags.length > 0 ? (
+            <div className="flex flex-wrap gap-1.5">
+              {recipe.tags.slice(0, 3).map((tag) => (
+                <Badge key={tag}>{tag}</Badge>
+              ))}
+              {recipe.tags.length > 3 ? (
+                <Badge>+{recipe.tags.length - 3}</Badge>
+              ) : null}
             </div>
           ) : null}
-
-          <div className="space-y-2 p-4">
-            <h3 className="font-display text-xl font-semibold">
-              <Link
-                to={`/recipes/${recipe.id}`}
-                className="line-clamp-2 rounded after:absolute after:inset-0 after:rounded-2xl focus-visible:outline-none focus-visible:after:ring-2 focus-visible:after:ring-inset focus-visible:after:ring-ring"
-              >
-                {recipe.name}
-              </Link>
-            </h3>
-
-            {recipe.tags.length > 0 ? (
-              <div className="flex flex-wrap gap-1.5">
-                {recipe.tags.slice(0, 3).map((tag) => (
-                  <Badge key={tag}>{tag}</Badge>
-                ))}
-                {recipe.tags.length > 3 ? (
-                  <Badge>+{recipe.tags.length - 3}</Badge>
-                ) : null}
-              </div>
-            ) : null}
-          </div>
-        </li>
+        </ListCard>
       ))}
     </ul>
   )
