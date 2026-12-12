@@ -49,7 +49,13 @@ describe('AuthPage', () => {
     ).toBeInTheDocument()
   })
 
-  it.each(['//example.com', 'https://example.com', ''])(
+  it.each([
+    '//example.com',
+    'https://example.com',
+    '',
+    '/\t/example.com',
+    '/\n/example.com',
+  ])(
     'sends the user to the recipe list for the redirect %j',
     async (redirect) => {
       server.use(
