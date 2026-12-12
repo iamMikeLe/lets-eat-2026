@@ -8,12 +8,12 @@ import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
 function safeRedirectPath(value: string | null) {
-  const isInsideApp =
-    value !== null &&
-    value.startsWith('/') &&
-    !value.startsWith('//') &&
-    !value.startsWith('/\\')
-  return isInsideApp ? value : '/recipes'
+  if (value === null || !value.startsWith('/')) return '/recipes'
+  // The URL parser drops tabs and newlines and reads `\` as `/`, so resolve
+  // the value the way the browser will and keep it only if it stays on this origin.
+  const url = new URL(value, window.location.origin)
+  if (url.origin !== window.location.origin) return '/recipes'
+  return url.pathname + url.search + url.hash
 }
 
 export function AuthPage() {
