@@ -115,6 +115,20 @@ describe('MenuBuilderPage', () => {
     expect(screen.queryByText(/Tap a slot to place/)).not.toBeInTheDocument()
   })
 
+  it('keeps the dish on the page when Space then Enter pick it up and drop it', async () => {
+    const user = await openMenu(['Soup'])
+    await user.click(screen.getByRole('button', { name: /^Soup/ }))
+    await user.click(screen.getByRole('button', { name: 'Empty slot 1' }))
+
+    screen.getByRole('button', { name: /^Soup, slot 1/ }).focus()
+    await user.keyboard(' ')
+    await user.keyboard('{Enter}')
+
+    const page = screen.getByRole('region', { name: 'Menu page preview' })
+    expect(within(page).getByText('Soup')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: 'Remove Soup' })).toBeVisible()
+  })
+
   it('removes a placed dish', async () => {
     const user = await openMenu(['Soup'])
     await user.click(screen.getByRole('button', { name: /^Soup/ }))
