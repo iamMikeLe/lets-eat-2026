@@ -184,7 +184,7 @@ export function PlaceFormPage() {
       <section className="rounded-lg border bg-card p-4 text-card-foreground">
         <form
           onSubmit={form.handleSubmit(onSubmit)}
-          className="space-y-4 [&_input]:scroll-mb-40 [&_textarea]:scroll-mb-40 [&_select]:scroll-mb-40 sm:[&_input]:scroll-mb-0 sm:[&_textarea]:scroll-mb-0 sm:[&_select]:scroll-mb-0"
+          className="space-y-4 [&_input]:scroll-mb-[calc(9rem+env(safe-area-inset-bottom))] [&_textarea]:scroll-mb-[calc(9rem+env(safe-area-inset-bottom))] sm:[&_input]:scroll-mb-0 sm:[&_textarea]:scroll-mb-0"
         >
           <PlaceFormFields form={form} />
 

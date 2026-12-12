@@ -111,7 +111,12 @@ export function PlaceImageField({
         {error ?? 'Optional. A photo of the place.'}
       </p>
       {(previewUrl || existingImageUrl) && !isUploading && !isCompressing ? (
-        <Button type="button" variant="outline" onClick={onRemove}>
+        <Button
+          type="button"
+          variant="outline"
+          onClick={onRemove}
+          className="scroll-mb-[calc(9rem+env(safe-area-inset-bottom))] sm:scroll-mb-0"
+        >
           Remove image
         </Button>
       ) : null}
