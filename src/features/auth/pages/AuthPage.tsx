@@ -11,8 +11,12 @@ function safeRedirectPath(value: string | null) {
   if (value === null || !value.startsWith('/')) return '/recipes'
   // The URL parser drops tabs and newlines and reads `\` as `/`, so resolve
   // the value the way the browser will and keep it only if it stays on this origin.
-  if (!URL.canParse(value, window.location.origin)) return '/recipes'
-  const url = new URL(value, window.location.origin)
+  let url: URL
+  try {
+    url = new URL(value, window.location.origin)
+  } catch {
+    return '/recipes'
+  }
   // Dot segments can leave a path starting with `//`, which loads as another site.
   if (url.origin !== window.location.origin || url.pathname.startsWith('//')) {
     return '/recipes'
