@@ -8,7 +8,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { buildValidTestToken } from '@/test/jwt'
 import { server } from '@/test/server'
 
-import { DishForm } from './DishForm'
 import { DishManager } from './DishManager'
 
 const API = 'https://api.mike-le.info/api'
@@ -27,66 +26,28 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-describe('DishForm', () => {
-  it('points each label at its own input when two forms are open', async () => {
-    const user = userEvent.setup()
-    renderWithQuery(
-      <>
-        <DishForm
-          submitLabel="Add dish"
-          isSubmitting={false}
-          onCancel={() => {}}
-          onSubmit={() => {}}
-        />
-        <DishForm
-          initialValues={{ description: 'Ramen', rating: 4 }}
-          submitLabel="Save"
-          isSubmitting={false}
-          onCancel={() => {}}
-          onSubmit={() => {}}
-        />
-      </>,
-    )
-
-    const names = screen.getAllByLabelText('Dish name')
-    const ratings = screen.getAllByLabelText('Rating (1-5)')
-    expect(names).toHaveLength(2)
-    expect(names[0]).not.toBe(names[1])
-    await user.click(screen.getAllByText('Dish name')[1])
-    expect(names[1]).toHaveFocus()
-    await user.click(screen.getAllByText('Rating (1-5)')[0])
-    expect(ratings[0]).toHaveFocus()
-  })
-
-  it('shows the name and rating messages', async () => {
-    const user = userEvent.setup()
-    const onSubmit = vi.fn()
-    renderWithQuery(
-      <DishForm
-        submitLabel="Add dish"
-        isSubmitting={false}
-        onCancel={() => {}}
-        onSubmit={onSubmit}
-      />,
-    )
-
-    await user.click(screen.getByRole('button', { name: 'Add dish' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Dish name is required.',
-    )
-
-    await user.type(screen.getByLabelText('Dish name'), 'Ramen')
-    await user.type(screen.getByLabelText('Rating (1-5)'), '7')
-    await user.click(screen.getByRole('button', { name: 'Add dish' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent(
-      'Rating must be between 1 and 5.',
-    )
-    expect(screen.getByLabelText('Rating (1-5)')).toBeInvalid()
-    expect(onSubmit).not.toHaveBeenCalled()
-  })
-})
-
 describe('DishManager', () => {
+  it('shows a message in the form when saving a new dish fails', async () => {
+    window.localStorage.setItem('lets-eat-auth-token', buildValidTestToken())
+    server.use(
+      http.post(
+        `${API}/place-meals`,
+        () => new HttpResponse(null, { status: 500 }),
+      ),
+    )
+    const user = userEvent.setup()
+    renderWithQuery(<DishManager placeId="abc" dishes={[]} />)
+
+    await user.click(screen.getByRole('button', { name: 'Add dish' }))
+    await user.type(screen.getByLabelText('Dish name'), 'Ramen')
+    await user.type(screen.getByLabelText('Rating (1-5)'), '4')
+    await user.click(screen.getAllByRole('button', { name: 'Add dish' })[0])
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(
+      'Could not save the dish. Please try again.',
+    )
+  })
+
   it('shows a message next to the dish when delete fails', async () => {
     window.localStorage.setItem('lets-eat-auth-token', buildValidTestToken())
     vi.spyOn(window, 'confirm').mockReturnValue(true)

@@ -130,6 +130,14 @@ export function DishForm({
       })
     } catch {
       setError('Could not save the dish. Please try again.')
+      // The file uploaded for this save would be left with nothing pointing to it.
+      if (pendingFile && nextImageUrl) {
+        try {
+          await deleteImageMutation.mutateAsync(nextImageUrl)
+        } catch {
+          // non-fatal
+        }
+      }
       return
     }
 
