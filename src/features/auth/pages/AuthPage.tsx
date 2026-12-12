@@ -7,10 +7,27 @@ import { AuthStorageUnavailableError } from '@/shared/auth/token'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
+function safeRedirectPath(value: string | null) {
+  if (value === null || !value.startsWith('/')) return '/recipes'
+  // The URL parser drops tabs and newlines and reads `\` as `/`, so resolve
+  // the value the way the browser will and keep it only if it stays on this origin.
+  let url: URL
+  try {
+    url = new URL(value, window.location.origin)
+  } catch {
+    return '/recipes'
+  }
+  // Dot segments can leave a path starting with `//`, which loads as another site.
+  if (url.origin !== window.location.origin || url.pathname.startsWith('//')) {
+    return '/recipes'
+  }
+  return url.pathname + url.search + url.hash
+}
+
 export function AuthPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const redirectPath = searchParams.get('redirect') || '/recipes'
+  const redirectPath = safeRedirectPath(searchParams.get('redirect'))
 
   const { isAuthenticated, login, logout } = useAuth()
 
