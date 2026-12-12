@@ -35,7 +35,7 @@ type MenuPreviewProps = {
   onRemove: (index: number) => void
 }
 
-// Phones: the box is at least 44px tall around the paper's box, and the text is at least 16px
+// Phones: the box is at least 44px tall, anchored at one edge of the paper's box, and the text is at least 16px
 // while editing (smaller makes iOS zoom in), then goes back to paper size.
 const inPlaceInput =
   'absolute w-full border-0 bg-transparent p-0 text-center text-[length:var(--paper-size)] outline-none placeholder:opacity-50 hover:ring-1 hover:ring-input focus:text-[length:max(16px,var(--paper-size))] focus-visible:ring-2 focus-visible:ring-ring'
@@ -92,6 +92,7 @@ export function MenuPreview({
     color: PAPER.text,
   }
 
+  // lg width cap: 14rem is the app header, the page heading and controls, and the status line.
   return (
     <section
       aria-label="Menu page preview"
