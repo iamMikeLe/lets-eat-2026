@@ -38,7 +38,7 @@ export function AppHeader() {
           </span>
           <span className="sr-only sm:hidden">Eat with Mike, home</span>
           <span className="hidden flex-col leading-tight sm:flex">
-            <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+            <span className="text-xs uppercase tracking-wider text-muted-foreground">
               Eat with
             </span>
             <span className="text-sm font-semibold tracking-tight">Mike</span>
