@@ -18,6 +18,7 @@ import {
   rowDividerYs,
   slotLayouts,
   type MenuLayout,
+  type Rect,
 } from '../layout'
 import { mm, rectStyle } from '../paper'
 import { MenuSlot } from './MenuSlot'
@@ -34,8 +35,28 @@ type MenuPreviewProps = {
   onRemove: (index: number) => void
 }
 
+// Phones: the box is at least 44px tall, anchored at one edge of the paper's box, and the text is at least 16px
+// while editing (smaller makes iOS zoom in), then goes back to paper size.
 const inPlaceInput =
-  'absolute w-full border-0 bg-transparent p-0 text-center outline-none placeholder:opacity-50 hover:ring-1 hover:ring-input focus-visible:ring-2 focus-visible:ring-ring'
+  'absolute w-full border-0 bg-transparent p-0 text-center text-[length:var(--paper-size)] outline-none placeholder:opacity-50 hover:ring-1 hover:ring-input focus:text-[length:max(16px,var(--paper-size))] focus-visible:ring-2 focus-visible:ring-ring'
+
+// The title box is anchored at the bottom of its paper box and grows upward into the margin;
+// the subtitle box is anchored at the top and grows downward, so the two never overlap.
+function inPlaceStyle(
+  rect: Rect,
+  grows: 'up' | 'down',
+  fontMm: number,
+  color: string,
+): CSSProperties & { '--paper-size': string } {
+  return {
+    ...rectStyle(rect),
+    top: mm(grows === 'up' ? rect.y + rect.height : rect.y),
+    transform: grows === 'up' ? 'translateY(-100%)' : undefined,
+    height: `max(${mm(rect.height)}, 44px)`,
+    '--paper-size': mm(fontMm),
+    color,
+  }
+}
 
 function Rule({ y }: { y: number }) {
   return (
@@ -71,10 +92,11 @@ export function MenuPreview({
     color: PAPER.text,
   }
 
+  // lg width cap: 14rem is the app header, the page heading and controls, and the status line.
   return (
     <section
       aria-label="Menu page preview"
-      className="relative mx-auto w-full max-w-2xl overflow-hidden rounded-sm font-sans shadow-warm"
+      className="relative mx-auto w-full max-w-2xl lg:max-w-[min(42rem,calc((100dvh-14rem)*210/297))] overflow-hidden rounded-sm font-sans shadow-warm"
       style={pageStyle}
     >
       <input
@@ -83,11 +105,7 @@ export function MenuPreview({
         placeholder="Menu"
         onChange={(event) => onTitleChange(event.target.value)}
         className={`${inPlaceInput} font-display font-semibold`}
-        style={{
-          ...rectStyle(TITLE_RECT),
-          fontSize: mm(TYPE_MM.title),
-          color: PAPER.text,
-        }}
+        style={inPlaceStyle(TITLE_RECT, 'up', TYPE_MM.title, PAPER.text)}
       />
       <input
         aria-label="Menu subtitle"
@@ -95,15 +113,16 @@ export function MenuPreview({
         placeholder="Occasion and date"
         onChange={(event) => onSubtitleChange(event.target.value)}
         className={inPlaceInput}
-        style={{
-          ...rectStyle(SUBTITLE_RECT),
-          fontSize: mm(TYPE_MM.subtitle),
-          color: PAPER.mutedText,
-        }}
+        style={inPlaceStyle(
+          SUBTITLE_RECT,
+          'down',
+          TYPE_MM.subtitle,
+          PAPER.mutedText,
+        )}
       />
       <div
         aria-hidden="true"
-        className="absolute flex items-center justify-center"
+        className="pointer-events-none absolute flex items-center justify-center"
         style={{ ...rectStyle(DIVIDER_RECT), gap: mm(DIVIDER_GAP_MM) }}
       >
         <span
