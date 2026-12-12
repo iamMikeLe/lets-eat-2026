@@ -2,7 +2,6 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import {
   buildAuthHeaders,
-  buildSingleEntryFallbackQuery,
   handleProtectedAuthFailure,
   parseJsonResponse,
   parseProtectedJsonResponse,
@@ -57,14 +56,6 @@ describe('recipes strapi helpers', () => {
 
     await expect(failure).rejects.toThrow('Forbidden')
     await expect(failure).rejects.not.toBeInstanceOf(SessionExpiredError)
-  })
-
-  it('builds the id-or-documentId lookup used after a 404', () => {
-    const query = new URLSearchParams(buildSingleEntryFallbackQuery('abc123'))
-
-    expect(query.get('filters[$or][0][id][$eq]')).toBe('abc123')
-    expect(query.get('filters[$or][1][documentId][$eq]')).toBe('abc123')
-    expect(query.get('pagination[pageSize]')).toBe('1')
   })
 
   it('adds the bearer token only when logged in', () => {

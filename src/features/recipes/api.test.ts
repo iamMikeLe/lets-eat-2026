@@ -1,0 +1,69 @@
+import { http, HttpResponse } from 'msw'
+import { beforeEach, describe, expect, it } from 'vitest'
+
+import { deleteRecipe, updateRecipe } from './api'
+import { setAuthToken } from '@/shared/auth/token'
+import { buildValidTestToken } from '@/test/jwt'
+import { server } from '@/test/server'
+
+const MEALS = 'https://api.mike-le.info/api/meals'
+const notFound = () =>
+  HttpResponse.json({ error: { message: 'Not Found' } }, { status: 404 })
+
+describe('recipe writes with an id that Strapi does not know', () => {
+  beforeEach(() => {
+    setAuthToken(buildValidTestToken())
+  })
+
+  it('looks the recipe up and retries the update with its documentId', async () => {
+    const putPaths: string[] = []
+    server.use(
+      http.put(`${MEALS}/:id`, ({ params }) => {
+        putPaths.push(String(params.id))
+        return params.id === 'abc'
+          ? HttpResponse.json({ data: { documentId: 'abc', name: 'Soup' } })
+          : notFound()
+      }),
+      http.get(MEALS, () =>
+        HttpResponse.json({ data: [{ id: 42, documentId: 'abc' }] }),
+      ),
+    )
+
+    const recipe = await updateRecipe('42', { name: 'Soup' })
+
+    expect(recipe).toMatchObject({ id: 'abc', name: 'Soup' })
+    expect(putPaths).toEqual(['42', 'abc'])
+  })
+
+  it('does not retry when the lookup finds nothing', async () => {
+    const putPaths: string[] = []
+    server.use(
+      http.put(`${MEALS}/:id`, ({ params }) => {
+        putPaths.push(String(params.id))
+        return notFound()
+      }),
+      http.get(MEALS, () => HttpResponse.json({ data: [] })),
+    )
+
+    await expect(updateRecipe('42', { name: 'Soup' })).rejects.toThrow(
+      'Not Found',
+    )
+    expect(putPaths).toEqual(['42'])
+  })
+
+  it('looks the recipe up and retries the delete with its documentId', async () => {
+    const deletedPaths: string[] = []
+    server.use(
+      http.delete(`${MEALS}/:id`, ({ params }) => {
+        deletedPaths.push(String(params.id))
+        return params.id === 'abc' ? HttpResponse.json({}) : notFound()
+      }),
+      http.get(MEALS, () =>
+        HttpResponse.json({ data: [{ id: 42, documentId: 'abc' }] }),
+      ),
+    )
+
+    await expect(deleteRecipe('42')).resolves.toBeUndefined()
+    expect(deletedPaths).toEqual(['42', 'abc'])
+  })
+})

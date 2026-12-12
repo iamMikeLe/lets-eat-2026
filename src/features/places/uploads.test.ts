@@ -97,12 +97,15 @@ describe('place image uploads', () => {
     expect(deletedId).toBe('12')
   })
 
-  it('does nothing when the file is not found or the url is foreign', async () => {
+  it('does nothing when the file is not found', async () => {
     server.use(http.get(`${API}/upload/files`, () => HttpResponse.json([])))
 
     await expect(
       deletePlaceImageByUrl('https://api.mike-le.info/uploads/gone.jpg'),
     ).resolves.toBeUndefined()
+  })
+
+  it('does nothing for a url outside the API, without any request', async () => {
     await expect(
       deletePlaceImageByUrl('https://other.example/pic.jpg'),
     ).resolves.toBeUndefined()
