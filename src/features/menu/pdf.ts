@@ -25,6 +25,9 @@ import { drawLines, lineHeightMm, wrapText, type Face } from './pdfDraw'
 import { drawDishText, drawPhoto } from './pdfDish'
 import { cropPhoto } from './photoCrop'
 
+// The diamond's half-width as a share of the divider glyph.
+const DIAMOND_SHARE = 0.4
+
 export type MenuDocument = {
   layout: MenuLayout
   title: string
@@ -93,7 +96,7 @@ function drawCentredLine(pdf: jsPDF, face: Face, text: string, box: Rect) {
 function drawDivider(pdf: jsPDF): void {
   const centreX = DIVIDER_RECT.x + DIVIDER_RECT.width / 2
   const centreY = DIVIDER_RECT.y + DIVIDER_RECT.height / 2
-  const diamond = DIVIDER_GLYPH_MM * 0.4
+  const diamond = DIVIDER_GLYPH_MM * DIAMOND_SHARE
   const gap = DIVIDER_GAP_MM
   const arm = DIVIDER_ARM_MM
 
