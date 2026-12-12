@@ -23,21 +23,27 @@ export function AppNavBottom() {
           addTarget ? 'grid-cols-5' : 'grid-cols-4',
         )}
       >
-        {navigationTabs.map(({ to, label, Icon }) => (
-          <Link
-            key={to}
-            to={to}
-            className={cn(
-              'inline-flex h-12 flex-col items-center justify-center gap-0.5 rounded-md text-xs font-medium transition-colors',
-              isTabActive(pathname, to)
-                ? 'bg-primary/10 text-foreground'
-                : 'text-muted-foreground hover:text-foreground',
-            )}
-          >
-            <Icon size={18} />
-            <span>{label}</span>
-          </Link>
-        ))}
+        {navigationTabs.map(({ to, label, Icon }) => {
+          const active = isTabActive(pathname, to)
+          return (
+            <Link
+              key={to}
+              to={to}
+              aria-current={active ? 'page' : undefined}
+              className={cn(
+                'inline-flex h-12 flex-col items-center justify-center gap-0.5 rounded-md text-xs transition-colors',
+                active
+                  ? 'bg-primary/10 font-semibold text-foreground'
+                  : 'font-medium text-muted-foreground hover:text-foreground',
+              )}
+            >
+              <span className={active ? 'text-primary' : undefined}>
+                <Icon size={18} />
+              </span>
+              <span>{label}</span>
+            </Link>
+          )
+        })}
         {addTarget ? (
           <Link
             to={addTarget.href}
