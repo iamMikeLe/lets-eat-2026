@@ -25,9 +25,18 @@ export function DishManager({ placeId, dishes }: DishManagerProps) {
   const updateDishMutation = useUpdateDish(placeId)
   const deleteDishMutation = useDeleteDish(placeId)
 
+  const [failedDeleteDishId, setFailedDeleteDishId] = useState<string | null>(
+    null,
+  )
+
   const onDelete = async (dishId: string) => {
     if (!confirm('Delete this dish?')) return
-    await deleteDishMutation.mutateAsync(dishId)
+    setFailedDeleteDishId(null)
+    try {
+      await deleteDishMutation.mutateAsync(dishId)
+    } catch {
+      setFailedDeleteDishId(dishId)
+    }
   }
 
   return (
@@ -152,6 +161,11 @@ export function DishManager({ placeId, dishes }: DishManagerProps) {
                     Delete
                   </Button>
                 </div>
+                {failedDeleteDishId === dish.id ? (
+                  <p role="alert" className="text-sm text-destructive">
+                    Could not delete this dish. Please try again.
+                  </p>
+                ) : null}
               </div>
             </div>
           ),

@@ -1,5 +1,9 @@
-import type { ChangeEvent, FormEvent } from 'react'
+import { zodResolver } from '@hookform/resolvers/zod'
+import type { ChangeEvent } from 'react'
 import { useEffect, useId, useState } from 'react'
+import { useForm } from 'react-hook-form'
+
+import { dishSchema, type DishFormData } from '@/features/places/dishForm'
 
 import {
   useDeletePlaceImage,
@@ -30,10 +34,14 @@ export function DishForm({
   onCancel,
   onSubmit,
 }: DishFormProps) {
-  const [description, setDescription] = useState(
-    initialValues?.description ?? '',
-  )
-  const [rating, setRating] = useState(initialValues?.rating?.toString() ?? '')
+  const form = useForm<DishFormData>({
+    resolver: zodResolver(dishSchema),
+    defaultValues: {
+      description: initialValues?.description ?? '',
+      rating: initialValues?.rating?.toString() ?? '',
+    },
+  })
+  const { errors } = form.formState
   const [existingImageUrl, setExistingImageUrl] = useState<string | null>(
     initialValues?.imageUrl ?? null,
   )
@@ -43,10 +51,11 @@ export function DishForm({
   const [isUploading, setIsUploading] = useState(false)
   const [progressPercent, setProgressPercent] = useState(0)
   const [error, setError] = useState<string | null>(null)
-  const [invalidField, setInvalidField] = useState<
-    'description' | 'rating' | null
-  >(null)
-  const errorId = useId()
+  const baseId = useId()
+  const nameId = `${baseId}-name`
+  const ratingId = `${baseId}-rating`
+  const photoId = `${baseId}-photo`
+  const errorId = `${baseId}-error`
   const uploadImageMutation = useUploadPlaceImage()
   const deleteImageMutation = useDeletePlaceImage()
 
@@ -91,22 +100,8 @@ export function DishForm({
     setExistingImageUrl(null)
   }
 
-  const onFormSubmit = async (event: FormEvent<HTMLFormElement>) => {
-    event.preventDefault()
+  const onFormSubmit = form.handleSubmit(async (values) => {
     setError(null)
-    setInvalidField(null)
-
-    if (description.trim().length === 0) {
-      setError('Dish name is required.')
-      setInvalidField('description')
-      return
-    }
-    const ratingValue = Number(rating)
-    if (!Number.isFinite(ratingValue) || ratingValue < 1 || ratingValue > 5) {
-      setError('Rating must be between 1 and 5.')
-      setInvalidField('rating')
-      return
-    }
 
     let nextImageUrl: string | null = existingImageUrl
     const previousImageUrl = initialValues?.imageUrl ?? null
@@ -127,11 +122,24 @@ export function DishForm({
       setIsUploading(false)
     }
 
-    await onSubmit({
-      description: description.trim(),
-      rating: ratingValue,
-      imageUrl: nextImageUrl,
-    })
+    try {
+      await onSubmit({
+        description: values.description,
+        rating: Number(values.rating),
+        imageUrl: nextImageUrl,
+      })
+    } catch {
+      setError('Could not save the dish. Please try again.')
+      // The file uploaded for this save would be left with nothing pointing to it.
+      if (pendingFile && nextImageUrl) {
+        try {
+          await deleteImageMutation.mutateAsync(nextImageUrl)
+        } catch {
+          // non-fatal
+        }
+      }
+      return
+    }
 
     if (previousImageUrl && previousImageUrl !== nextImageUrl) {
       try {
@@ -140,7 +148,11 @@ export function DishForm({
         // non-fatal
       }
     }
-  }
+  })
+
+  // One message at a time: an upload or save error wins over field errors.
+  const shownError =
+    error ?? errors.description?.message ?? errors.rating?.message
 
   return (
     <form
@@ -149,42 +161,38 @@ export function DishForm({
       className="space-y-4 rounded-2xl border border-border/60 bg-card p-4 text-card-foreground shadow-sm sm:col-span-2"
     >
       <div className="space-y-1.5">
-        <label htmlFor="dish-name" className="text-sm font-semibold">
+        <label htmlFor={nameId} className="text-sm font-semibold">
           Dish name
         </label>
         <Input
-          id="dish-name"
+          id={nameId}
           placeholder="What did you eat?"
-          value={description}
-          aria-invalid={invalidField === 'description'}
-          aria-describedby={
-            invalidField === 'description' ? errorId : undefined
-          }
-          onChange={(event) => setDescription(event.target.value)}
+          aria-invalid={Boolean(errors.description)}
+          aria-describedby={errors.description ? errorId : undefined}
+          {...form.register('description')}
         />
       </div>
       <div className="space-y-1.5">
-        <label htmlFor="dish-rating" className="text-sm font-semibold">
+        <label htmlFor={ratingId} className="text-sm font-semibold">
           Rating (1-5)
         </label>
         <Input
-          id="dish-rating"
+          id={ratingId}
           type="number"
           step="0.1"
           min={1}
           max={5}
-          value={rating}
-          aria-invalid={invalidField === 'rating'}
-          aria-describedby={invalidField === 'rating' ? errorId : undefined}
-          onChange={(event) => setRating(event.target.value)}
+          aria-invalid={Boolean(errors.rating)}
+          aria-describedby={errors.rating ? errorId : undefined}
+          {...form.register('rating')}
         />
       </div>
       <div className="space-y-1.5">
-        <label htmlFor="dish-photo" className="text-sm font-semibold">
+        <label htmlFor={photoId} className="text-sm font-semibold">
           Photo
         </label>
         <Input
-          id="dish-photo"
+          id={photoId}
           type="file"
           accept="image/*"
           disabled={isCompressing}
@@ -224,9 +232,9 @@ export function DishForm({
           </p>
         </div>
       ) : null}
-      {error ? (
+      {shownError ? (
         <p id={errorId} role="alert" className="text-sm text-destructive">
-          {error}
+          {shownError}
         </p>
       ) : null}
       <div className="flex flex-wrap gap-2">
