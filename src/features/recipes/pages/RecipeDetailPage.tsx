@@ -10,7 +10,11 @@ import {
 import { Link, useNavigate, useParams } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/useAuth'
-import { useDeleteRecipe, useRecipe } from '@/features/recipes/hooks'
+import {
+  RecipeNotFoundError,
+  useDeleteRecipe,
+  useRecipe,
+} from '@/features/recipes/hooks'
 import { EmptyState } from '@/shared/components/EmptyState'
 import { Badge } from '@/shared/components/ui/badge'
 import { Button } from '@/shared/components/ui/button'
@@ -45,8 +49,12 @@ export function RecipeDetailPage() {
     )
   }
 
-  if (recipeQuery.isError || !recipeQuery.data) {
+  if (recipeQuery.error instanceof RecipeNotFoundError) {
     return <RecipeNotFound />
+  }
+
+  if (recipeQuery.isError || !recipeQuery.data) {
+    return <RecipeLoadFailed onRetry={() => void recipeQuery.refetch()} />
   }
 
   const recipe = recipeQuery.data
@@ -79,7 +87,9 @@ export function RecipeDetailPage() {
               className="gap-1.5 px-4"
               onClick={onDelete}
               disabled={deleteRecipeMutation.isPending}
-              aria-label="Delete recipe"
+              aria-label={
+                deleteRecipeMutation.isPending ? 'Deleting...' : 'Delete recipe'
+              }
             >
               <Trash2 size={16} aria-hidden="true" />
               <span className="hidden sm:inline">
@@ -184,6 +194,25 @@ function RecipeNotFound() {
         <ArrowLeft size={16} aria-hidden="true" />
         Back to recipes
       </Link>
+    </div>
+  )
+}
+
+function RecipeLoadFailed({ onRetry }: { onRetry: () => void }) {
+  return (
+    <div className="mx-auto flex w-full max-w-3xl flex-col items-center gap-4 px-4 py-10 sm:px-6">
+      <EmptyState
+        icon={UtensilsCrossed}
+        title="We couldn't load that recipe"
+        text="Check your connection and try again."
+      />
+      <Button
+        type="button"
+        onClick={onRetry}
+        className="h-11 rounded-full px-5"
+      >
+        Try again
+      </Button>
     </div>
   )
 }
