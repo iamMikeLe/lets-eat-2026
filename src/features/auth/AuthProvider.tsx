@@ -15,6 +15,7 @@ import {
   getAuthToken,
   setAuthToken,
 } from '@/shared/auth/token'
+import { clearAllDrafts } from '@/shared/forms/useFormDraft'
 
 const EXPIRY_CHECK_INTERVAL_MS = 30_000
 
@@ -52,6 +53,7 @@ export function AuthProvider({ children }: PropsWithChildren) {
 
   const logout = useCallback(() => {
     clearAuthToken()
+    clearAllDrafts()
     setToken(null)
   }, [])
 

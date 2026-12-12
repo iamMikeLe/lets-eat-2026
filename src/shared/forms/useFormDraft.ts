@@ -16,6 +16,21 @@ const storedDraftSchema = z.object({
   hadPhoto: z.boolean(),
 })
 
+// Removes every saved draft in this tab; called on logout so the next person starts clean.
+export function clearAllDrafts() {
+  try {
+    const storage = window.sessionStorage
+    const draftKeys: string[] = []
+    for (let index = 0; index < storage.length; index += 1) {
+      const key = storage.key(index)
+      if (key?.startsWith(DRAFT_KEY_PREFIX)) draftKeys.push(key)
+    }
+    draftKeys.forEach((key) => storage.removeItem(key))
+  } catch {
+    // Storage is blocked; there are no drafts to remove.
+  }
+}
+
 // Keeps a form's values in sessionStorage (per route) when the login expires while the form is
 // open, so the user comes back to the form as they left it. The draft never leaves the browser.
 export function useFormDraft<Values>(valuesSchema: z.ZodType<Values>) {
