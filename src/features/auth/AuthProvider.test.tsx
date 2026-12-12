@@ -4,6 +4,7 @@ import { beforeEach, describe, expect, it } from 'vitest'
 
 import { AuthProvider } from '@/features/auth/AuthProvider'
 import { useAuth } from '@/features/auth/useAuth'
+import { clearAuthToken } from '@/shared/auth/token'
 import { buildValidTestToken } from '@/test/jwt'
 
 const DRAFT_KEY = 'lets-eat-draft:/recipes/new'
@@ -37,7 +38,7 @@ describe('AuthProvider logout', () => {
     window.sessionStorage.setItem(DRAFT_KEY, '{"values":{},"hadPhoto":false}')
     renderAuth()
 
-    act(() => window.localStorage.removeItem(TOKEN_KEY))
+    act(() => clearAuthToken())
 
     expect(window.sessionStorage.getItem(DRAFT_KEY)).not.toBeNull()
   })

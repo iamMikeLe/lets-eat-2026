@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 
 import { SessionExpiredError } from '@/shared/auth/sessionExpired'
-import { useFormDraft } from '@/shared/forms/useFormDraft'
+import { clearAllDrafts, useFormDraft } from '@/shared/forms/useFormDraft'
 import { buildValidTestToken } from '@/test/jwt'
 
 const schema = z.object({ name: z.string() })
@@ -122,5 +122,35 @@ describe('useFormDraft', () => {
     expect(result.current.submitError).toBe('Could not save. Please try again.')
     expect(window.localStorage.getItem(TOKEN_KEY)).not.toBeNull()
     expect(window.sessionStorage.length).toBe(0)
+  })
+})
+
+describe('clearAllDrafts', () => {
+  beforeEach(() => {
+    window.sessionStorage.clear()
+  })
+
+  afterEach(() => {
+    vi.restoreAllMocks()
+  })
+
+  it('removes every draft and leaves other keys alone', () => {
+    window.sessionStorage.setItem('lets-eat-draft:/recipes/new', '{}')
+    window.sessionStorage.setItem('lets-eat-draft:/places/3/edit', '{}')
+    window.sessionStorage.setItem('other-key', 'keep')
+
+    clearAllDrafts()
+
+    expect(window.sessionStorage.length).toBe(1)
+    expect(window.sessionStorage.getItem('other-key')).toBe('keep')
+  })
+
+  it('does not throw when storage is blocked', () => {
+    vi.spyOn(Storage.prototype, 'key').mockImplementation(() => {
+      throw new DOMException('blocked', 'SecurityError')
+    })
+    window.sessionStorage.setItem('lets-eat-draft:/recipes/new', '{}')
+
+    expect(() => clearAllDrafts()).not.toThrow()
   })
 })
