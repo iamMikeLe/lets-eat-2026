@@ -95,7 +95,7 @@ export function PlaceList({
                       onToggleFavorite?.(place)
                     }}
                     disabled={favoriteLoadingById?.[place.id]}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/90 shadow-sm backdrop-blur transition-colors hover:bg-background"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/90 shadow-sm backdrop-blur transition-colors hover:bg-background focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
                     <Heart
                       className={
@@ -111,7 +111,7 @@ export function PlaceList({
                     to={`/places/${place.id}/edit`}
                     aria-label="Edit place"
                     onClick={(event) => event.stopPropagation()}
-                    className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-background hover:text-foreground"
+                    className="inline-flex h-11 w-11 items-center justify-center rounded-full bg-background/90 text-muted-foreground shadow-sm backdrop-blur transition-colors hover:bg-background hover:text-foreground focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
                   >
                     <Pencil size={16} />
                   </Link>
