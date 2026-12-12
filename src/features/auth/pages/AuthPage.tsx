@@ -7,10 +7,19 @@ import { AuthStorageUnavailableError } from '@/shared/auth/token'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
+function safeRedirectPath(value: string | null) {
+  const isInsideApp =
+    value !== null &&
+    value.startsWith('/') &&
+    !value.startsWith('//') &&
+    !value.startsWith('/\\')
+  return isInsideApp ? value : '/recipes'
+}
+
 export function AuthPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const redirectPath = searchParams.get('redirect') || '/recipes'
+  const redirectPath = safeRedirectPath(searchParams.get('redirect'))
 
   const { isAuthenticated, login, logout } = useAuth()
 
