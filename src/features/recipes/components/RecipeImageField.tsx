@@ -20,14 +20,21 @@ export function RecipeImageField({
         id="recipe-image"
         type="file"
         accept="image/*"
+        aria-describedby="recipe-image-description"
+        aria-invalid={image.imageUploadError ? true : undefined}
         disabled={image.isCompressingImage}
         onChange={image.onImageFileChange}
         className="h-auto min-h-11 py-2"
       />
       {image.imageUploadError ? (
-        <p className="text-sm text-destructive">{image.imageUploadError}</p>
+        <p id="recipe-image-description" className="text-sm text-destructive">
+          {image.imageUploadError}
+        </p>
       ) : (
-        <p className="text-xs text-muted-foreground">
+        <p
+          id="recipe-image-description"
+          className="text-xs text-muted-foreground"
+        >
           Upload a meal photo. The uploaded image URL is saved in this meal.
         </p>
       )}
