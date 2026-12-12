@@ -49,6 +49,25 @@ describe('AuthPage', () => {
     ).toBeInTheDocument()
   })
 
+  it.each(['//example.com', 'https://example.com', ''])(
+    'sends the user to the recipe list for the redirect %j',
+    async (redirect) => {
+      server.use(
+        http.post(LOGIN_URL, () =>
+          HttpResponse.json({ jwt: buildValidTestToken() }),
+        ),
+      )
+      const user = userEvent.setup()
+      renderLogin(`/auth?redirect=${encodeURIComponent(redirect)}`)
+
+      await user.type(screen.getByLabelText('Email or username'), 'mike')
+      await user.type(screen.getByLabelText('Password'), 'secret')
+      await user.click(screen.getByRole('button', { name: 'Login' }))
+
+      expect(await screen.findByText('Now at /recipes')).toBeInTheDocument()
+    },
+  )
+
   it('shows an error for a wrong password and keeps the email', async () => {
     server.use(
       http.post(LOGIN_URL, () =>
