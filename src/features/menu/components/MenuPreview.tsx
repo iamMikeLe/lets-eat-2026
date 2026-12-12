@@ -18,6 +18,7 @@ import {
   rowDividerYs,
   slotLayouts,
   type MenuLayout,
+  type Rect,
 } from '../layout'
 import { mm, rectStyle } from '../paper'
 import { MenuSlot } from './MenuSlot'
@@ -34,8 +35,24 @@ type MenuPreviewProps = {
   onRemove: (index: number) => void
 }
 
+// Phones: the box is at least 44px tall around the paper's box, and the text is at least 16px
+// while editing (smaller makes iOS zoom in), then goes back to paper size.
 const inPlaceInput =
-  'absolute w-full border-0 bg-transparent p-0 text-center outline-none placeholder:opacity-50 hover:ring-1 hover:ring-input focus-visible:ring-2 focus-visible:ring-ring'
+  'absolute w-full -translate-y-1/2 border-0 bg-transparent p-0 text-center text-[length:var(--paper-size)] outline-none placeholder:opacity-50 hover:ring-1 hover:ring-input focus:text-[length:max(16px,var(--paper-size))] focus-visible:ring-2 focus-visible:ring-ring'
+
+function inPlaceStyle(
+  rect: Rect,
+  fontMm: number,
+  color: string,
+): CSSProperties & { '--paper-size': string } {
+  return {
+    ...rectStyle(rect),
+    top: mm(rect.y + rect.height / 2),
+    height: `max(${mm(rect.height)}, 44px)`,
+    '--paper-size': mm(fontMm),
+    color,
+  }
+}
 
 function Rule({ y }: { y: number }) {
   return (
@@ -74,7 +91,7 @@ export function MenuPreview({
   return (
     <section
       aria-label="Menu page preview"
-      className="relative mx-auto w-full max-w-2xl overflow-hidden rounded-sm font-sans shadow-warm"
+      className="relative mx-auto w-full max-w-2xl lg:max-w-[min(42rem,calc((100dvh-13rem)*210/297))] overflow-hidden rounded-sm font-sans shadow-warm"
       style={pageStyle}
     >
       <input
@@ -83,11 +100,7 @@ export function MenuPreview({
         placeholder="Menu"
         onChange={(event) => onTitleChange(event.target.value)}
         className={`${inPlaceInput} font-display font-semibold`}
-        style={{
-          ...rectStyle(TITLE_RECT),
-          fontSize: mm(TYPE_MM.title),
-          color: PAPER.text,
-        }}
+        style={inPlaceStyle(TITLE_RECT, TYPE_MM.title, PAPER.text)}
       />
       <input
         aria-label="Menu subtitle"
@@ -95,11 +108,7 @@ export function MenuPreview({
         placeholder="Occasion and date"
         onChange={(event) => onSubtitleChange(event.target.value)}
         className={inPlaceInput}
-        style={{
-          ...rectStyle(SUBTITLE_RECT),
-          fontSize: mm(TYPE_MM.subtitle),
-          color: PAPER.mutedText,
-        }}
+        style={inPlaceStyle(SUBTITLE_RECT, TYPE_MM.subtitle, PAPER.mutedText)}
       />
       <div
         aria-hidden="true"
