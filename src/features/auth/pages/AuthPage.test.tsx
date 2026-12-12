@@ -55,6 +55,8 @@ describe('AuthPage', () => {
     '',
     '/\t/example.com',
     '/\n/example.com',
+    '/..//example.com',
+    '//',
   ])(
     'sends the user to the recipe list for the redirect %j',
     async (redirect) => {
