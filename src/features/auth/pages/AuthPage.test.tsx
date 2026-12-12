@@ -76,6 +76,30 @@ describe('AuthPage', () => {
     },
   )
 
+  it('still follows a valid redirect in browsers without URL.canParse', async () => {
+    server.use(
+      http.post(LOGIN_URL, () =>
+        HttpResponse.json({ jwt: buildValidTestToken() }),
+      ),
+    )
+    const originalCanParse = URL.canParse
+    Reflect.deleteProperty(URL, 'canParse')
+    try {
+      const user = userEvent.setup()
+      renderLogin(`/auth?redirect=${encodeURIComponent('/places/new?copy=1')}`)
+
+      await user.type(screen.getByLabelText('Email or username'), 'mike')
+      await user.type(screen.getByLabelText('Password'), 'secret')
+      await user.click(screen.getByRole('button', { name: 'Login' }))
+
+      expect(
+        await screen.findByText('Now at /places/new?copy=1'),
+      ).toBeInTheDocument()
+    } finally {
+      URL.canParse = originalCanParse
+    }
+  })
+
   it('shows an error for a wrong password and keeps the email', async () => {
     server.use(
       http.post(LOGIN_URL, () =>
