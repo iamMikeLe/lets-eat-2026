@@ -40,4 +40,13 @@ describe('FoodsPage', () => {
       screen.getByRole('button', { name: 'Try again' }),
     ).toBeInTheDocument()
   })
+
+  it('shows a loading skeleton while the foods load', () => {
+    server.use(http.get(PLACES_URL, () => new Promise(() => {})))
+    renderWithProviders(<FoodsPage />)
+
+    expect(
+      screen.getByRole('status', { name: 'Loading foods' }),
+    ).toBeInTheDocument()
+  })
 })
