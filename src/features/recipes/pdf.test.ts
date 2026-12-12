@@ -24,10 +24,11 @@ vi.mock('jspdf', async (importOriginal) => {
         drawn.fonts.push(family)
         return setFont(family, ...rest)
       }
-    }
-    save() {
-      drawn.saved += 1
-      return this
+      Object.assign(this, {
+        save: () => {
+          drawn.saved += 1
+        },
+      })
     }
   }
   return { ...original, jsPDF: RecordingPdf }
@@ -40,12 +41,15 @@ vi.mock('@/shared/lib/pdfFonts', async (importOriginal) => ({
   registerPdfFonts: () => registerPdfFonts(),
 }))
 
-const recipe = {
-  id: 1,
-  documentId: 'r1',
+const recipe: Recipe = {
+  id: 'r1',
   name: 'Svíčková na smetaně',
   tags: [],
-} as Partial<Recipe> as Recipe
+  rating: 5,
+  isFavorite: false,
+  ingredients: [],
+  instructions: [],
+}
 
 describe('exportRecipesToPdf', () => {
   beforeEach(() => {

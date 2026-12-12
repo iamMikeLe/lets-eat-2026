@@ -4,15 +4,18 @@ import fraunces from '@/assets/fonts/Fraunces-Regular.ttf?url'
 import frauncesSemiBold from '@/assets/fonts/Fraunces-SemiBold.ttf?url'
 import nunito from '@/assets/fonts/Nunito-Regular.ttf?url'
 
-import { MENU_FONTS } from './pdfDraw'
+// Fraunces for headings and Nunito for text. Both are SIL Open Font License
+// 1.1, cut down to Latin and Latin Extended-A so Czech letters print. They are
+// fetched only when a PDF is exported.
+export const PDF_FONTS = {
+  heading: 'Fraunces',
+  text: 'Nunito',
+} as const
 
-// Both fonts are SIL Open Font License 1.1, cut down to Latin and Latin
-// Extended-A so Czech letters print. They are fetched only when a menu is
-// exported.
 const FILES = [
-  { url: fraunces, family: MENU_FONTS.heading, style: 'normal' },
-  { url: frauncesSemiBold, family: MENU_FONTS.heading, style: 'bold' },
-  { url: nunito, family: MENU_FONTS.text, style: 'normal' },
+  { url: fraunces, family: PDF_FONTS.heading, style: 'normal' },
+  { url: frauncesSemiBold, family: PDF_FONTS.heading, style: 'bold' },
+  { url: nunito, family: PDF_FONTS.text, style: 'normal' },
 ] as const
 
 function toBase64(buffer: ArrayBuffer): string {
@@ -25,7 +28,7 @@ function toBase64(buffer: ArrayBuffer): string {
   return btoa(binary)
 }
 
-export async function registerMenuFonts(pdf: jsPDF): Promise<void> {
+export async function registerPdfFonts(pdf: jsPDF): Promise<void> {
   await Promise.all(
     FILES.map(async ({ url, family, style }) => {
       const response = await fetch(url)

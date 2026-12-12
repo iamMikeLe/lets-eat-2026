@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 
 import type { Recipe } from '@/features/recipes/types'
+import { PDF_FONTS, registerPdfFonts } from '@/shared/lib/pdfFonts'
 
 import {
   DIVIDER_ARM_MM,
@@ -20,15 +21,8 @@ import {
   type MenuLayout,
   type Rect,
 } from './layout'
-import {
-  MENU_FONTS,
-  drawLines,
-  lineHeightMm,
-  wrapText,
-  type Face,
-} from './pdfDraw'
+import { drawLines, lineHeightMm, wrapText, type Face } from './pdfDraw'
 import { drawDishText, drawPhoto } from './pdfDish'
-import { registerMenuFonts } from './pdfFonts'
 import { cropPhoto } from './photoCrop'
 
 export type MenuDocument = {
@@ -43,19 +37,19 @@ export type MenuPdf = { pdf: jsPDF; missingPhotos: string[] }
 const RULE_WIDTH_MM = 0.15
 
 const titleFace: Face = {
-  family: MENU_FONTS.heading,
+  family: PDF_FONTS.heading,
   style: 'bold',
   sizeMm: TYPE_MM.title,
   color: PAPER.text,
 }
 const subtitleFace: Face = {
-  family: MENU_FONTS.text,
+  family: PDF_FONTS.text,
   style: 'normal',
   sizeMm: TYPE_MM.subtitle,
   color: PAPER.mutedText,
 }
 const footerFace: Face = {
-  family: MENU_FONTS.text,
+  family: PDF_FONTS.text,
   style: 'normal',
   sizeMm: TYPE_MM.footer,
   color: PAPER.mutedText,
@@ -149,7 +143,7 @@ function drawFrame(pdf: jsPDF, menu: MenuDocument): void {
 // Builds the one A4 page in millimetres, from the same geometry as the preview.
 export async function buildMenuPdf(menu: MenuDocument): Promise<MenuPdf> {
   const pdf = new jsPDF({ unit: 'mm', format: 'a4', orientation: 'portrait' })
-  await registerMenuFonts(pdf)
+  await registerPdfFonts(pdf)
 
   const parts = slotLayouts(menu.layout)
   const photos = await Promise.all(

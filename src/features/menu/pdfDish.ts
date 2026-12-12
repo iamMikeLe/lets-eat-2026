@@ -1,6 +1,7 @@
 import type { jsPDF } from 'jspdf'
 
 import type { Recipe } from '@/features/recipes/types'
+import { PDF_FONTS } from '@/shared/lib/pdfFonts'
 
 import {
   DESCRIPTION_LINE_HEIGHT,
@@ -19,44 +20,38 @@ import {
   type Rect,
   type SlotLayout,
 } from './layout'
-import {
-  MENU_FONTS,
-  drawLines,
-  lineHeightMm,
-  wrapText,
-  type Face,
-} from './pdfDraw'
+import { drawLines, lineHeightMm, wrapText, type Face } from './pdfDraw'
 
 const pictureName: Face = {
-  family: MENU_FONTS.heading,
+  family: PDF_FONTS.heading,
   style: 'normal',
   sizeMm: TYPE_MM.pictureName,
   color: PAPER.text,
   lineHeight: PICTURE_NAME_LINE_HEIGHT,
 }
 const descriptionName: Face = {
-  family: MENU_FONTS.heading,
+  family: PDF_FONTS.heading,
   style: 'bold',
   sizeMm: TYPE_MM.descriptionName,
   color: PAPER.text,
   lineHeight: DESCRIPTION_NAME_LINE_HEIGHT,
 }
 const tags: Face = {
-  family: MENU_FONTS.text,
+  family: PDF_FONTS.text,
   style: 'normal',
   sizeMm: TYPE_MM.tags,
   color: PAPER.mutedText,
   letterSpacing: TAG_LETTER_SPACING_EM,
 }
 const description: Face = {
-  family: MENU_FONTS.text,
+  family: PDF_FONTS.text,
   style: 'normal',
   sizeMm: TYPE_MM.description,
   color: PAPER.text,
   lineHeight: DESCRIPTION_LINE_HEIGHT,
 }
 const initial: Face = {
-  family: MENU_FONTS.heading,
+  family: PDF_FONTS.heading,
   style: 'normal',
   sizeMm: INITIAL_SIZE_MM,
   color: PAPER.mutedText,
