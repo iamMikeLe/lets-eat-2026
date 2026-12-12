@@ -20,6 +20,7 @@ export function RecipesPage() {
   const [search, setSearch] = useState('')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
   const [isExportingPdf, setIsExportingPdf] = useState(false)
+  const [hasExportFailed, setHasExportFailed] = useState(false)
   const pageSize = 6
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
 
@@ -85,12 +86,14 @@ export function RecipesPage() {
   const onExportPdf = async () => {
     try {
       setIsExportingPdf(true)
+      setHasExportFailed(false)
       const { exportRecipesToPdf, fetchAllRecipes } =
         await import('@/features/recipes/pdf')
       const allRecipes = await fetchAllRecipes()
       await exportRecipesToPdf(allRecipes)
     } catch (error) {
       console.error('Failed to export recipes to PDF', error)
+      setHasExportFailed(true)
     } finally {
       setIsExportingPdf(false)
     }
@@ -117,6 +120,12 @@ export function RecipesPage() {
         onExportPdf={onExportPdf}
         isExportingPdf={isExportingPdf}
       />
+
+      {hasExportFailed ? (
+        <p role="alert" className="text-sm text-destructive">
+          We couldn't export the recipes. Try again.
+        </p>
+      ) : null}
 
       {recipesQuery.isLoading ? <RecipeListSkeleton /> : null}
 

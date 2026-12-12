@@ -1,24 +1,20 @@
 import type { jsPDF } from 'jspdf'
 
-import { fitLines, type Measure } from './pdfText'
+import { PDF_FONTS } from '@/shared/lib/pdfFonts'
 
-// Fraunces for headings and Nunito for text; see pdfFonts.ts for the files.
-export const MENU_FONTS = {
-  heading: 'Fraunces',
-  text: 'Nunito',
-} as const
+import { fitLines, type Measure } from './pdfText'
 
 const POINTS_PER_MM = 72 / 25.4
 
 // Line box of each font (hhea ascent and descent as a share of the size), so
 // text sits in its line the way the browser places it.
 const FONT_METRICS = {
-  [MENU_FONTS.heading]: { ascent: 0.978, descent: 0.255 },
-  [MENU_FONTS.text]: { ascent: 1.011, descent: 0.353 },
+  [PDF_FONTS.heading]: { ascent: 0.978, descent: 0.255 },
+  [PDF_FONTS.text]: { ascent: 1.011, descent: 0.353 },
 }
 
 export type Face = {
-  family: (typeof MENU_FONTS)[keyof typeof MENU_FONTS]
+  family: (typeof PDF_FONTS)[keyof typeof PDF_FONTS]
   style: 'normal' | 'bold'
   sizeMm: number
   color: string

@@ -1,6 +1,7 @@
 import { jsPDF } from 'jspdf'
 
 import { loadImage } from '@/shared/lib/images'
+import { PDF_FONTS, registerPdfFonts } from '@/shared/lib/pdfFonts'
 
 import { getRecipes } from './api'
 import type { Recipe } from './types'
@@ -61,7 +62,7 @@ async function renderRecipeCell(
     )
   }
 
-  pdf.setFont('helvetica', 'bold')
+  pdf.setFont(PDF_FONTS.heading, 'bold')
   pdf.setFontSize(20)
   const nameLines = pdf.splitTextToSize(recipe.name, cellWidth) as string[]
   const visibleLines = nameLines.slice(0, 2)
@@ -112,10 +113,10 @@ function renderSectionTitlePage(
   pageHeight: number,
 ): void {
   pdf.addPage()
-  pdf.setFont('helvetica', 'bold')
+  pdf.setFont(PDF_FONTS.heading, 'bold')
   pdf.setFontSize(32)
   pdf.text(title, pageWidth / 2, pageHeight / 2 - 10, { align: 'center' })
-  pdf.setFont('helvetica', 'normal')
+  pdf.setFont(PDF_FONTS.text, 'normal')
   pdf.setFontSize(13)
   pdf.text(
     `${recipeCount} recipe${recipeCount === 1 ? '' : 's'}`,
@@ -167,6 +168,7 @@ export async function exportRecipesToPdf(
   fileName = 'recipes.pdf',
 ): Promise<void> {
   const pdf = new jsPDF({ unit: 'pt', format: 'a4' })
+  await registerPdfFonts(pdf)
   const pageWidth = pdf.internal.pageSize.getWidth()
   const pageHeight = pdf.internal.pageSize.getHeight()
   const margin = 40
@@ -177,12 +179,12 @@ export async function exportRecipesToPdf(
   const cellHeight = (contentHeight - gap * (GRID_ROWS - 1)) / GRID_ROWS
 
   // Cover page
-  pdf.setFont('helvetica', 'bold')
+  pdf.setFont(PDF_FONTS.heading, 'bold')
   pdf.setFontSize(36)
   pdf.text('My Recipe Book', pageWidth / 2, pageHeight / 2 - 10, {
     align: 'center',
   })
-  pdf.setFont('helvetica', 'normal')
+  pdf.setFont(PDF_FONTS.text, 'normal')
   pdf.setFontSize(14)
   pdf.text(`${recipes.length} recipes`, pageWidth / 2, pageHeight / 2 + 20, {
     align: 'center',
