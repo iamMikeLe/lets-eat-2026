@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router-dom'
 import { describe, expect, it } from 'vitest'
@@ -58,5 +59,30 @@ describe('RecipeDetailPage', () => {
     expect(
       screen.getByRole('link', { name: /back to recipes/i }),
     ).toHaveAttribute('href', '/recipes')
+  })
+
+  it('shows a retry message for a server error and loads the recipe on Try again', async () => {
+    let shouldFail = true
+    server.use(
+      http.get(`${MEALS_URL}/r1`, () =>
+        shouldFail
+          ? HttpResponse.json({ error: { status: 500 } }, { status: 500 })
+          : HttpResponse.json({
+              data: { id: 1, documentId: 'r1', name: 'Tomato soup' },
+            }),
+      ),
+    )
+
+    renderDetail('r1')
+
+    expect(await screen.findByText(/couldn't load that recipe/i)).toBeVisible()
+    expect(screen.queryByText(/couldn't find that recipe/i)).toBeNull()
+
+    shouldFail = false
+    await userEvent.click(screen.getByRole('button', { name: /try again/i }))
+
+    expect(
+      await screen.findByRole('heading', { name: 'Tomato soup' }),
+    ).toBeInTheDocument()
   })
 })
