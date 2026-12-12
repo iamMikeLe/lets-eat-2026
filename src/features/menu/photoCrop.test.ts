@@ -9,7 +9,7 @@ const frame = { x: 0, y: 0, width: 80, height: 50 }
 
 describe('coverCrop', () => {
   it('fills the frame from a wide image and trims the sides', () => {
-    // 800 x 500 px canvas; a 2000 x 500 image is scaled to 3200 x 800.
+    // 800 x 500 px canvas; a 2000 x 500 image keeps its size (scale 1) and loses 600 px on each side.
     const crop = coverCrop(frame, 2000, 500)
 
     expect(crop).toMatchObject({ width: 800, height: 500 })

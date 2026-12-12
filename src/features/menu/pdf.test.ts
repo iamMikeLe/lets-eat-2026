@@ -11,6 +11,8 @@ vi.mock('jspdf', async (importOriginal) => {
   class RecordingPdf extends original.jsPDF {
     constructor(...args: ConstructorParameters<typeof original.jsPDF>) {
       super(...args)
+      // The real fonts are not loaded here; skip the "unknown font" warnings.
+      this.setFont = () => this
       const text = this.text.bind(this)
       this.text = (content, ...rest) => {
         drawn.lines.push(...[content].flat().map(String))

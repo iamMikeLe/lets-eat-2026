@@ -1,4 +1,4 @@
-import { screen, within } from '@testing-library/react'
+import { fireEvent, screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -113,6 +113,24 @@ describe('MenuBuilderPage', () => {
     await user.keyboard(' ')
 
     expect(screen.queryByText(/Tap a slot to place/)).not.toBeInTheDocument()
+  })
+
+  it('keeps the dish on the page when Space then Enter pick it up and drop it', async () => {
+    const user = await openMenu(['Soup', 'Stew'])
+    await user.click(screen.getByRole('button', { name: /^Soup/ }))
+    await user.click(screen.getByRole('button', { name: 'Empty slot 1' }))
+
+    const soup = screen.getByRole('button', { name: /^Soup, slot 1/ })
+    soup.focus()
+    await user.keyboard(' ')
+    // Selecting a dish while the drag is on, then dropping with Enter.
+    fireEvent.click(screen.getByRole('button', { name: /^Stew/ }))
+    soup.focus()
+    await user.keyboard('{Enter}')
+
+    const page = screen.getByRole('region', { name: 'Menu page preview' })
+    expect(within(page).getByText('Soup')).toBeInTheDocument()
+    expect(within(page).queryByText('Stew')).not.toBeInTheDocument()
   })
 
   it('removes a placed dish', async () => {
