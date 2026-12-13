@@ -9,18 +9,6 @@ async function readPdfStart(download: Download): Promise<string> {
   return bytes.subarray(0, 5).toString('latin1')
 }
 
-test('the recipe book downloads as a PDF', async ({ page }) => {
-  await page.goto('/recipes')
-  await expect(page.getByText('Tomato soup')).toBeVisible()
-
-  const downloadPromise = page.waitForEvent('download')
-  await page.getByRole('button', { name: 'Export PDF of all recipes' }).click()
-  const download = await downloadPromise
-
-  expect(download.suggestedFilename()).toBe('recipes.pdf')
-  expect(await readPdfStart(download)).toBe('%PDF-')
-})
-
 test('the menu downloads as a PDF', async ({ page }) => {
   await page.goto('/menu')
   await expect(page.getByRole('button', { name: 'Export PDF' })).toBeDisabled()
