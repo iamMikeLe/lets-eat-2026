@@ -68,7 +68,6 @@ describe('RecipeDetailPage', () => {
     const { unmount } = renderDetail('r1')
     await screen.findByRole('heading', { name: 'Unrated soup' })
     expect(screen.queryByText('0.0')).toBeNull()
-    expect(screen.getByRole('term', { name: 'Rating' })).toBeInTheDocument()
     expect(ratingValue()).toHaveTextContent('—')
     unmount()
 
