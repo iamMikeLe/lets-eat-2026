@@ -62,4 +62,13 @@ describe('PlacesPage', () => {
     ).toBeInTheDocument()
     expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
+
+  it('shows a loading skeleton while the places load', () => {
+    server.use(http.get(`${API}/places`, () => new Promise(() => {})))
+    renderWithProviders(<PlacesPage />)
+
+    expect(
+      screen.getByRole('status', { name: 'Loading places' }),
+    ).toBeInTheDocument()
+  })
 })
