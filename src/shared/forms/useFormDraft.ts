@@ -132,8 +132,13 @@ export function useDraftAutosave<Values extends FieldValues>(
     }
   }, [])
 
+  // Saves when a photo is chosen, and again when it is removed so the draft no longer asks for it.
+  const hadPhoto = useRef(false)
   useEffect(() => {
-    if (hasSelectedPhoto) latest.current.saveDraft(form.getValues(), true)
+    if (hasSelectedPhoto || hadPhoto.current) {
+      latest.current.saveDraft(form.getValues(), hasSelectedPhoto)
+    }
+    hadPhoto.current = hasSelectedPhoto
   }, [form, hasSelectedPhoto])
 
   useEffect(() => {

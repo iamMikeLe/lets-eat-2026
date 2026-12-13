@@ -2,7 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
 import { Route, Routes } from 'react-router-dom'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { RecipeFormPage } from '@/features/recipes/pages/RecipeFormPage'
@@ -203,5 +203,43 @@ describe('RecipeFormPage draft', () => {
       await screen.findByText(/old image could not be deleted/),
     ).toBeInTheDocument()
     expect(window.sessionStorage.length).toBe(0)
+  })
+
+  describe('with a removed photo', () => {
+    // jsdom has no object URLs; the photo preview needs them.
+    const originalCreateObjectUrl = URL.createObjectURL
+    const originalRevokeObjectUrl = URL.revokeObjectURL
+    beforeEach(() => {
+      URL.createObjectURL = () => 'blob:photo'
+      URL.revokeObjectURL = () => undefined
+    })
+    afterEach(() => {
+      URL.createObjectURL = originalCreateObjectUrl
+      URL.revokeObjectURL = originalRevokeObjectUrl
+    })
+
+    it('does not ask for the photo again when it was removed before the session expired', async () => {
+      window.localStorage.setItem(TOKEN_KEY, buildValidTestToken())
+      const user = userEvent.setup()
+
+      const first = renderProtectedForm('/recipes/new')
+      await user.type(screen.getByLabelText('Name'), 'Plain rice')
+      await user.upload(
+        screen.getByLabelText('Photo'),
+        new File(['pixels'], 'rice.png', { type: 'image/png' }),
+      )
+      await user.click(
+        await screen.findByRole('button', { name: 'Remove image' }),
+      )
+
+      act(() => clearAuthToken())
+      expect(await screen.findByText('Login page')).toBeInTheDocument()
+      first.unmount()
+
+      window.localStorage.setItem(TOKEN_KEY, buildValidTestToken())
+      renderProtectedForm('/recipes/new')
+
+      expect(screen.getByText(NOTICE)).toBeInTheDocument()
+    })
   })
 })
