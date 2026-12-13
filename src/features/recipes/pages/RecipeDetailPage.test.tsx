@@ -10,6 +10,13 @@ import { server } from '@/test/server'
 
 const MEALS_URL = 'https://api.mike-le.info/api/meals'
 
+// The stats are a definition list: the nth term pairs with the nth definition.
+function ratingValue() {
+  const terms = screen.getAllByRole('term')
+  const index = terms.findIndex((term) => term.textContent === 'Rating')
+  return screen.getAllByRole('definition')[index]
+}
+
 function renderDetail(recipeId: string) {
   return renderWithProviders(
     <Routes>
@@ -61,12 +68,12 @@ describe('RecipeDetailPage', () => {
     const { unmount } = renderDetail('r1')
     await screen.findByRole('heading', { name: 'Unrated soup' })
     expect(screen.queryByText('0.0')).toBeNull()
-    expect(screen.getByText('Rating').nextElementSibling).toHaveTextContent('—')
+    expect(ratingValue()).toHaveTextContent('—')
     unmount()
 
     renderDetail('r2')
     await screen.findByRole('heading', { name: 'Rated soup' })
-    expect(screen.getByText('4.5')).toBeInTheDocument()
+    expect(ratingValue()).toHaveTextContent('4.5')
   })
 
   it('shows a not-found message with a link back to recipes for an unknown id', async () => {
