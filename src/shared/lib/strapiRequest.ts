@@ -9,18 +9,18 @@ export function isObject(value: unknown): value is Record<string, unknown> {
 }
 
 export async function parseJsonResponse<T>(response: Response): Promise<T> {
-  const responseJson = (await response.json()) as T
-
   if (!response.ok) {
+    // A proxy can answer with HTML; the status is then the only useful message.
+    const errorJson: unknown = await response.json().catch(() => null)
     const errorMessage =
-      isObject(responseJson) && typeof responseJson.error === 'object'
-        ? JSON.stringify(responseJson.error)
+      isObject(errorJson) && typeof errorJson.error === 'object'
+        ? JSON.stringify(errorJson.error)
         : `Request failed with status ${response.status}`
 
     throw new Error(errorMessage)
   }
 
-  return responseJson
+  return (await response.json()) as T
 }
 
 // Throws when the login is no longer accepted, so the form can keep its values and go to login.
