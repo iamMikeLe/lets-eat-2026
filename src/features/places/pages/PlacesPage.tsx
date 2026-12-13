@@ -3,7 +3,7 @@ import { useEffect, useRef, useState } from 'react'
 
 import { useAuth } from '@/features/auth/useAuth'
 import { PlaceList } from '@/features/places/components/PlaceList'
-import { PlaceListSkeleton } from '@/features/places/components/PlaceListSkeleton'
+import { CardGridSkeleton } from '@/shared/components/CardGridSkeleton'
 import {
   useInfinitePlaces,
   usePlaceTags,
@@ -134,7 +134,9 @@ export function PlacesPage() {
             ) : null}
           </div>
 
-          {placesQuery.isLoading ? <PlaceListSkeleton /> : null}
+          {placesQuery.isLoading ? (
+            <CardGridSkeleton label="Loading places" />
+          ) : null}
 
           {placesQuery.isError ? (
             <ErrorAlert
