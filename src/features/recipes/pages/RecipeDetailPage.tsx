@@ -125,7 +125,7 @@ export function RecipeDetailPage() {
             ) : null}
           </div>
 
-          <div className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
             <Stat
               icon={<Star size={14} aria-hidden="true" />}
               label="Rating"
@@ -146,7 +146,7 @@ export function RecipeDetailPage() {
               label="Serves"
               value={recipe.servings ? String(recipe.servings) : '—'}
             />
-          </div>
+          </dl>
 
           {recipe.tags.length > 0 ? (
             <div className="flex flex-wrap gap-1.5">
@@ -170,11 +170,11 @@ type StatProps = {
 function Stat({ icon, label, value }: StatProps) {
   return (
     <div className="flex flex-col gap-0.5 rounded-xl border border-border/60 bg-background/50 px-3 py-2">
-      <span className="inline-flex items-center gap-1 text-xs uppercase tracking-wider text-muted-foreground">
+      <dt className="inline-flex items-center gap-1 text-xs uppercase tracking-wider text-muted-foreground">
         {icon}
         {label}
-      </span>
-      <span className="font-semibold">{value}</span>
+      </dt>
+      <dd className="font-semibold">{value}</dd>
     </div>
   )
 }
