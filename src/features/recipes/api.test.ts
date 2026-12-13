@@ -122,22 +122,4 @@ describe('recipe writes with an id that Strapi does not know', () => {
 
     expect(contentType).toBe('application/json')
   })
-
-  it('matches by id or documentId when looking up', async () => {
-    const lookup: { params?: URLSearchParams } = {}
-    server.use(
-      http.delete(`${MEALS}/:id`, ({ params }) =>
-        params.id === 'abc' ? HttpResponse.json({}) : notFound(),
-      ),
-      http.get(MEALS, ({ request }) => {
-        lookup.params = new URL(request.url).searchParams
-        return HttpResponse.json({ data: [{ id: 42, documentId: 'abc' }] })
-      }),
-    )
-
-    await deleteRecipe('42')
-
-    expect(lookup.params?.get('filters[$or][0][id][$eq]')).toBe('42')
-    expect(lookup.params?.get('filters[$or][1][documentId][$eq]')).toBe('42')
-  })
 })

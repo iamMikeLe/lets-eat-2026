@@ -35,6 +35,25 @@ describe('place writes with an id that Strapi does not know', () => {
     expect(putPaths).toEqual(['42', 'abc'])
   })
 
+  it('asks for the place meals when looking up a place to update', async () => {
+    const lookup: { params?: URLSearchParams } = {}
+    server.use(
+      http.put(`${PLACES}/:id`, ({ params }) =>
+        params.id === 'abc'
+          ? HttpResponse.json({ data: { documentId: 'abc', name: 'Cafe' } })
+          : notFound(),
+      ),
+      http.get(PLACES, ({ request }) => {
+        lookup.params = new URL(request.url).searchParams
+        return HttpResponse.json({ data: [{ id: 42, documentId: 'abc' }] })
+      }),
+    )
+
+    await updatePlace('42', { name: 'Cafe' })
+
+    expect(lookup.params?.get('populate[placeMeals]')).toBe('true')
+  })
+
   it('does not retry when the lookup finds nothing', async () => {
     const putPaths: string[] = []
     server.use(
