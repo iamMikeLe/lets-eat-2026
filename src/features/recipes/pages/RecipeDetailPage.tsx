@@ -129,7 +129,7 @@ export function RecipeDetailPage() {
             <Stat
               icon={<Star size={14} aria-hidden="true" />}
               label="Rating"
-              value={recipe.rating.toFixed(1)}
+              value={recipe.rating > 0 ? recipe.rating.toFixed(1) : '—'}
             />
             <Stat
               icon={<Clock size={14} aria-hidden="true" />}

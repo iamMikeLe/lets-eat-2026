@@ -44,6 +44,31 @@ describe('RecipeDetailPage', () => {
     expect(screen.getByText('10m')).toBeInTheDocument()
   })
 
+  it('shows a dash instead of 0.0 for an unrated recipe, and the rating once set', async () => {
+    server.use(
+      http.get(`${MEALS_URL}/r1`, () =>
+        HttpResponse.json({
+          data: { id: 1, documentId: 'r1', name: 'Unrated soup', rating: 0 },
+        }),
+      ),
+      http.get(`${MEALS_URL}/r2`, () =>
+        HttpResponse.json({
+          data: { id: 2, documentId: 'r2', name: 'Rated soup', rating: 4.5 },
+        }),
+      ),
+    )
+
+    const { unmount } = renderDetail('r1')
+    await screen.findByRole('heading', { name: 'Unrated soup' })
+    expect(screen.queryByText('0.0')).toBeNull()
+    expect(screen.getByText('Rating').nextElementSibling).toHaveTextContent('—')
+    unmount()
+
+    renderDetail('r2')
+    await screen.findByRole('heading', { name: 'Rated soup' })
+    expect(screen.getByText('4.5')).toBeInTheDocument()
+  })
+
   it('shows a not-found message with a link back to recipes for an unknown id', async () => {
     server.use(
       http.get(`${MEALS_URL}/missing`, () =>
