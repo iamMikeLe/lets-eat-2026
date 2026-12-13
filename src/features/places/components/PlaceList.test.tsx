@@ -55,4 +55,20 @@ describe('PlaceList', () => {
       screen.queryByRole('link', { name: 'Edit place' }),
     ).not.toBeInTheDocument()
   })
+
+  it('shows no rating for a place stored with rating 0', () => {
+    render(
+      <MemoryRouter>
+        <PlaceList
+          places={[{ ...place, rating: 0 }]}
+          canManage={false}
+          onToggleFavorite={vi.fn()}
+        />
+      </MemoryRouter>,
+    )
+
+    expect(screen.getByRole('link', { name: 'Noodle Bar' })).toBeVisible()
+    expect(screen.queryByText(/★/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/0\.0/)).not.toBeInTheDocument()
+  })
 })
