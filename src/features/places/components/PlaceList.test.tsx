@@ -18,7 +18,9 @@ const place: Place = {
 
 function renderList(canManage: boolean, onToggleFavorite = vi.fn()) {
   render(
-    <MemoryRouter>
+    <MemoryRouter
+      future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
+    >
       <PlaceList
         places={[place]}
         canManage={canManage}
@@ -58,7 +60,9 @@ describe('PlaceList', () => {
 
   it('shows no rating for a place stored with rating 0', () => {
     render(
-      <MemoryRouter>
+      <MemoryRouter
+        future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
+      >
         <PlaceList
           places={[{ ...place, rating: 0 }]}
           canManage={false}
