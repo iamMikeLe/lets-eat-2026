@@ -85,7 +85,7 @@ export function DishLibrary({
         </p>
       ) : null}
 
-      <div className="grid min-h-0 grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3 lg:grid-cols-2">
+      <div className="grid min-h-0 auto-rows-max grid-cols-2 gap-3 overflow-y-auto p-1 sm:grid-cols-3 lg:grid-cols-2">
         {dishes.map((dish) => (
           <LibraryCard
             key={dish.id}
