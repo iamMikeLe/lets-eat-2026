@@ -13,7 +13,7 @@ line. No general advice.
 - **`arch.data-through-hooks`** - Pages and components get server data through their feature's
   React Query hooks, not `api.ts` directly. Existing exception: image upload and delete helpers
   called from form pages.
-- **`arch.fetch-in-api`** - Calls to the Strapi API live only in `src/features/<feature>/api.ts` and the files it re-exports (`strapi.ts`, `uploads.ts`, `dishes.ts`). The `strapi.ts` files may import the shared helper `src/shared/lib/strapiRequest.ts` (no Strapi URL of its own); nothing else imports it.
+- **`arch.fetch-in-api`** - Calls to the Strapi API live only in `src/features/<feature>/api.ts` and the files it re-exports (`strapi.ts`, `uploads.ts`, `dishes.ts`). The `strapi.ts` files may import the shared helper `src/shared/lib/strapiRequest.ts` (no Strapi URL of its own); nothing else in the app imports it.
 - **`arch.auth-token`** - The auth token is read and written only through `src/shared/auth/token.ts`.
 - **`arch.protected-routes`** - New create and edit routes are wrapped in `RequireAuth`.
 - **`arch.query-keys`** - A new query uses the feature's query key factory, and a mutation

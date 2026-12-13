@@ -32,9 +32,10 @@ public/                  static assets
   one-line reason.
 - Per feature: `api.ts` -> `hooks.ts` -> pages and components. Pages and components get server data
   through the feature's hooks; calls to the Strapi API live only in `api.ts` and the files it
-  re-exports (`strapi.ts`, `uploads.ts`, `dishes.ts`). Those `strapi.ts` files may import the shared
-  helper `src/shared/lib/strapiRequest.ts` (no Strapi URL of its own); nothing else imports it. Build
-  a change in that order. A backend change (schema, permissions) lands in server-strapi first.
+  re-exports (`strapi.ts`, `uploads.ts`, `dishes.ts`). Build a change in that order. A backend
+  change (schema, permissions) lands in server-strapi first. Those `strapi.ts` files may import the
+  shared helper `src/shared/lib/strapiRequest.ts` (no Strapi URL of its own); nothing else in the app
+  imports it.
 - A feature never imports another feature's pages or components; its types and hooks are fine.
 - The auth token is read and written only through `src/shared/auth/token.ts`.
 - Examples: component `src/features/places/components/PlaceList.tsx`; data hook
