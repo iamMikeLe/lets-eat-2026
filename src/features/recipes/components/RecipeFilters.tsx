@@ -1,4 +1,4 @@
-import { ChevronDown, FileDown, Search } from 'lucide-react'
+import { ChevronDown, Search } from 'lucide-react'
 import { useState } from 'react'
 
 import { Badge } from '@/shared/components/ui/badge'
@@ -12,8 +12,6 @@ type RecipeFiltersProps = {
   selectedTags: string[]
   onToggleTag: (tag: string) => void
   onClear: () => void
-  onExportPdf: () => void
-  isExportingPdf: boolean
 }
 
 export function RecipeFilters({
@@ -23,8 +21,6 @@ export function RecipeFilters({
   selectedTags,
   onToggleTag,
   onClear,
-  onExportPdf,
-  isExportingPdf,
 }: RecipeFiltersProps) {
   const [isTagsExpanded, setIsTagsExpanded] = useState(false)
   const hasFilters = search !== '' || selectedTags.length > 0
@@ -47,19 +43,6 @@ export function RecipeFilters({
             className="rounded-full pl-10"
           />
         </div>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={onExportPdf}
-          disabled={isExportingPdf}
-          aria-label="Export PDF of all recipes"
-          className="h-11 shrink-0 rounded-full px-3 sm:px-4"
-        >
-          <FileDown size={18} aria-hidden="true" />
-          <span className="ml-1.5 hidden sm:inline">
-            {isExportingPdf ? 'Exporting...' : 'Export PDF'}
-          </span>
-        </Button>
       </div>
 
       <div className="flex items-center justify-between gap-2">
