@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import { beforeEach, describe, expect, it } from 'vitest'
 
-import { deleteRecipe, updateRecipe } from './api'
+import { deleteRecipe, toggleRecipeFavorite, updateRecipe } from './api'
 import { setAuthToken } from '@/shared/auth/token'
 import { buildValidTestToken } from '@/test/jwt'
 import { server } from '@/test/server'
@@ -65,5 +65,30 @@ describe('recipe writes with an id that Strapi does not know', () => {
 
     await expect(deleteRecipe('42')).resolves.toBeUndefined()
     expect(deletedPaths).toEqual(['42', 'abc'])
+  })
+
+  it('looks the recipe up and retries the favourite toggle with its documentId', async () => {
+    const putBodies: Record<string, unknown> = {}
+    server.use(
+      http.put(`${MEALS}/:id`, async ({ params, request }) => {
+        putBodies[String(params.id)] = await request.json()
+        return params.id === 'abc'
+          ? HttpResponse.json({
+              data: { documentId: 'abc', name: 'X', isFavorite: true },
+            })
+          : notFound()
+      }),
+      http.get(MEALS, () =>
+        HttpResponse.json({ data: [{ id: 42, documentId: 'abc' }] }),
+      ),
+    )
+
+    const result = await toggleRecipeFavorite('42', true)
+
+    expect(result).toMatchObject({ id: 'abc', isFavorite: true })
+    expect(putBodies).toEqual({
+      '42': { data: { isFavorite: true } },
+      abc: { data: { isFavorite: true } },
+    })
   })
 })
