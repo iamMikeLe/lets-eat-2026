@@ -18,7 +18,9 @@ const recipe: Recipe = {
 
 function renderList(canManage: boolean, onToggleFavorite = vi.fn()) {
   render(
-    <MemoryRouter>
+    <MemoryRouter
+      future={{ v7_relativeSplatPath: true, v7_startTransition: true }}
+    >
       <RecipeList
         recipes={[recipe]}
         canManage={canManage}

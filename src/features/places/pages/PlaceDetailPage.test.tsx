@@ -64,6 +64,7 @@ describe('PlaceDetailPage', () => {
         `${API}/places/abc`,
         () => new HttpResponse(null, { status: 404 }),
       ),
+      http.get(`${API}/places`, () => HttpResponse.json({ data: [] })),
     )
     renderDetail()
 
