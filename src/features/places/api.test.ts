@@ -35,6 +35,25 @@ describe('place writes with an id that Strapi does not know', () => {
     expect(putPaths).toEqual(['42', 'abc'])
   })
 
+  it('asks for the place meals when looking up a place to update', async () => {
+    const lookup: { params?: URLSearchParams } = {}
+    server.use(
+      http.put(`${PLACES}/:id`, ({ params }) =>
+        params.id === 'abc'
+          ? HttpResponse.json({ data: { documentId: 'abc', name: 'Cafe' } })
+          : notFound(),
+      ),
+      http.get(PLACES, ({ request }) => {
+        lookup.params = new URL(request.url).searchParams
+        return HttpResponse.json({ data: [{ id: 42, documentId: 'abc' }] })
+      }),
+    )
+
+    await updatePlace('42', { name: 'Cafe' })
+
+    expect(lookup.params?.get('populate[placeMeals]')).toBe('true')
+  })
+
   it('does not retry when the lookup finds nothing', async () => {
     const putPaths: string[] = []
     server.use(
@@ -90,5 +109,55 @@ describe('place writes with an id that Strapi does not know', () => {
       '42': { data: { isFavorite: true } },
       abc: { data: { isFavorite: true } },
     })
+  })
+
+  it('sends a delete without a JSON content type but with the login token', async () => {
+    let contentType: string | null = 'unset'
+    let authorization: string | null = null
+    server.use(
+      http.delete(`${PLACES}/:id`, ({ request }) => {
+        contentType = request.headers.get('Content-Type')
+        authorization = request.headers.get('Authorization')
+        return HttpResponse.json({})
+      }),
+    )
+
+    await deletePlace('42')
+
+    expect(contentType).toBeNull()
+    expect(authorization).toMatch(/^Bearer /)
+  })
+
+  it('sends an update with a JSON content type', async () => {
+    let contentType: string | null = null
+    server.use(
+      http.put(`${PLACES}/:id`, ({ request }) => {
+        contentType = request.headers.get('Content-Type')
+        return HttpResponse.json({ data: { documentId: '42', name: 'X' } })
+      }),
+    )
+
+    await updatePlace('42', { name: 'X' })
+
+    expect(contentType).toBe('application/json')
+  })
+
+  it('asks for the place meals and matches by id or documentId when looking up', async () => {
+    const lookup: { params?: URLSearchParams } = {}
+    server.use(
+      http.delete(`${PLACES}/:id`, ({ params }) =>
+        params.id === 'abc' ? HttpResponse.json({}) : notFound(),
+      ),
+      http.get(PLACES, ({ request }) => {
+        lookup.params = new URL(request.url).searchParams
+        return HttpResponse.json({ data: [{ id: 42, documentId: 'abc' }] })
+      }),
+    )
+
+    await deletePlace('42')
+
+    expect(lookup.params?.get('populate[placeMeals]')).toBe('true')
+    expect(lookup.params?.get('filters[$or][0][id][$eq]')).toBe('42')
+    expect(lookup.params?.get('filters[$or][1][documentId][$eq]')).toBe('42')
   })
 })

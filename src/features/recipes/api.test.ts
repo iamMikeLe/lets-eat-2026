@@ -91,4 +91,35 @@ describe('recipe writes with an id that Strapi does not know', () => {
       abc: { data: { isFavorite: true } },
     })
   })
+
+  it('sends a delete without a JSON content type but with the login token', async () => {
+    let contentType: string | null = 'unset'
+    let authorization: string | null = null
+    server.use(
+      http.delete(`${MEALS}/:id`, ({ request }) => {
+        contentType = request.headers.get('Content-Type')
+        authorization = request.headers.get('Authorization')
+        return HttpResponse.json({})
+      }),
+    )
+
+    await deleteRecipe('42')
+
+    expect(contentType).toBeNull()
+    expect(authorization).toMatch(/^Bearer /)
+  })
+
+  it('sends an update with a JSON content type', async () => {
+    let contentType: string | null = null
+    server.use(
+      http.put(`${MEALS}/:id`, ({ request }) => {
+        contentType = request.headers.get('Content-Type')
+        return HttpResponse.json({ data: { documentId: '42', name: 'X' } })
+      }),
+    )
+
+    await updateRecipe('42', { name: 'X' })
+
+    expect(contentType).toBe('application/json')
+  })
 })
