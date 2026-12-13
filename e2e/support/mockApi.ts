@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test'
+import type { BrowserContext, Route } from '@playwright/test'
 
 import { buildTestToken } from './token'
 
@@ -50,19 +50,19 @@ function pagination(total: number) {
 
 // Answers every Strapi call the smoke tests make with fixed data. Anything else aimed at the
 // API host is recorded in `unmocked`, answered with an error, and fails the test.
-export async function mockApi(page: Page) {
+export async function mockApi(context: BrowserContext) {
   const recipes = [...SEED_RECIPES]
   const unmocked: string[] = []
   const state = { loginAccepted: true, saveExpired: false }
 
   // Routes added later win, so this catch-all runs only when nothing below matches.
-  await page.route(`**://${API_HOST}/**`, (route) => {
+  await context.route(`**://${API_HOST}/**`, (route) => {
     const request = route.request()
     unmocked.push(`${request.method()} ${request.url()}`)
     return route.abort('failed')
   })
 
-  await page.route(`**://${API_HOST}/api/**`, (route) => {
+  await context.route(`**://${API_HOST}/api/**`, (route) => {
     const request = route.request()
     const { pathname } = new URL(request.url())
     const method = request.method()
