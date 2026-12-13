@@ -12,7 +12,7 @@ back for. Anyone can browse; signing in unlocks adding and editing.
 - **Dishes** per place, with their own photos and ratings
 - **Foods**: every dish from every place in one searchable list
 - Search, favourites and infinite scrolling on the recipe and place lists
-- **PDF export** of the whole recipe collection as a printable cookbook
+- **Menu builder** with a PDF download of the menu
 - Photos are compressed in the browser before upload
 - Warm, family-recipe-box look in a light and a dark theme, following the system setting by default
 
@@ -22,7 +22,7 @@ back for. Anyone can browse; signing in unlocks adding and editing.
 - **TanStack Query** for server state and infinite lists
 - **React Hook Form** with **Zod** validation
 - **Tailwind CSS** with **shadcn/ui** primitives and **lucide** icons; **Fraunces** and **Nunito** fonts, self-hosted
-- **jsPDF** for the cookbook export
+- **jsPDF** for the menu PDF
 - Backend: a self-hosted **Strapi 5** API (separate repository), with Strapi's local auth
 - Hosted on **Vercel**
 

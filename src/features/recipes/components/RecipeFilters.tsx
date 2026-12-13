@@ -27,22 +27,20 @@ export function RecipeFilters({
 
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2">
-        <div className="relative min-w-0 flex-1">
-          <Search
-            size={18}
-            aria-hidden="true"
-            className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
-          />
-          <Input
-            type="search"
-            value={search}
-            onChange={(event) => onSearchChange(event.target.value)}
-            placeholder="Search recipes"
-            aria-label="Search recipes"
-            className="rounded-full pl-10"
-          />
-        </div>
+      <div className="relative">
+        <Search
+          size={18}
+          aria-hidden="true"
+          className="pointer-events-none absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground"
+        />
+        <Input
+          type="search"
+          value={search}
+          onChange={(event) => onSearchChange(event.target.value)}
+          placeholder="Search recipes"
+          aria-label="Search recipes"
+          className="rounded-full pl-10"
+        />
       </div>
 
       <div className="flex items-center justify-between gap-2">
