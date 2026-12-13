@@ -2,7 +2,7 @@ import { useMemo, useState } from 'react'
 
 import { FoodList } from '@/features/foods/components/FoodList'
 import { useFoods } from '@/features/foods/hooks'
-import { FoodListSkeleton } from '@/features/foods/components/FoodListSkeleton'
+import { CardGridSkeleton } from '@/shared/components/CardGridSkeleton'
 import { ErrorAlert } from '@/shared/components/ErrorAlert'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
@@ -60,7 +60,9 @@ export function FoodsPage() {
             ) : null}
           </div>
 
-          {foodsQuery.isLoading ? <FoodListSkeleton /> : null}
+          {foodsQuery.isLoading ? (
+            <CardGridSkeleton label="Loading foods" />
+          ) : null}
 
           {foodsQuery.isError ? (
             <ErrorAlert
