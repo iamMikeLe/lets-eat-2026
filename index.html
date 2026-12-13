@@ -2,8 +2,38 @@
 <html lang="en">
   <head>
     <meta charset="UTF-8" />
+    <script>
+      // Same rule as applyStartingTheme in src/shared/theme/theme.ts (storage key: lets-eat-theme).
+      // Runs before first paint so a saved dark theme never flashes light.
+      ;(function () {
+        var saved = null
+        try {
+          saved = localStorage.getItem('lets-eat-theme')
+        } catch (error) {
+          // Storage is blocked; follow the system theme.
+        }
+        var dark =
+          saved === 'dark' ||
+          (saved !== 'light' &&
+            window.matchMedia('(prefers-color-scheme: dark)').matches)
+        document.documentElement.classList.toggle('dark', dark)
+      })()
+    </script>
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
-    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, viewport-fit=cover"
+    />
+    <meta
+      name="theme-color"
+      content="#faf6f0"
+      media="(prefers-color-scheme: light)"
+    />
+    <meta
+      name="theme-color"
+      content="#1d1916"
+      media="(prefers-color-scheme: dark)"
+    />
     <title>Eat with Mike</title>
   </head>
   <body>

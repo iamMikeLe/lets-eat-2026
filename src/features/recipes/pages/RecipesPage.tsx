@@ -1,4 +1,3 @@
-import { ChevronDown, FileDown } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 
 import { useAuth } from '@/features/auth/useAuth'
@@ -7,19 +6,18 @@ import {
   useRecipeTags,
   useToggleRecipeFavorite,
 } from '@/features/recipes/hooks'
-import { RecipeList } from '@/features/recipes/components/RecipeList'
+import { RecipeFilters } from '@/features/recipes/components/RecipeFilters'
+import {
+  RecipeList,
+  RecipeListSkeleton,
+} from '@/features/recipes/components/RecipeList'
 import type { Recipe } from '@/features/recipes/types'
-import { AppHeader } from '@/shared/components/AppHeader'
-import { AppNavBottom } from '@/shared/components/AppNav'
-import { Button } from '@/shared/components/ui/button'
-import { Input } from '@/shared/components/ui/input'
+import { ErrorAlert } from '@/shared/components/ErrorAlert'
 
 export function RecipesPage() {
   const { isAuthenticated } = useAuth()
   const [search, setSearch] = useState('')
   const [selectedTags, setSelectedTags] = useState<string[]>([])
-  const [isTagsExpanded, setIsTagsExpanded] = useState(false)
-  const [isExportingPdf, setIsExportingPdf] = useState(false)
   const pageSize = 6
   const loadMoreRef = useRef<HTMLDivElement | null>(null)
 
@@ -82,159 +80,67 @@ export function RecipesPage() {
     })
   }
 
-  const onExportPdf = async () => {
-    try {
-      setIsExportingPdf(true)
-      const { exportRecipesToPdf, fetchAllRecipes } =
-        await import('@/features/recipes/pdf')
-      const allRecipes = await fetchAllRecipes()
-      await exportRecipesToPdf(allRecipes)
-    } catch (error) {
-      console.error('Failed to export recipes to PDF', error)
-    } finally {
-      setIsExportingPdf(false)
-    }
-  }
-
   return (
-    <div className="min-h-screen bg-gradient-to-b from-secondary/40 via-background to-background">
-      <AppHeader addHref="/recipes/new" addLabel="Add recipe" />
-
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 pb-24 sm:px-6 sm:py-8">
-        {/*  <section className="rounded-xl border border-primary/20 bg-card p-4 text-card-foreground sm:p-5">
-          <h2 className="text-lg font-semibold">
-            What appears on each meal card
-          </h2>
-          <p className="mt-2 text-sm text-muted-foreground">
-            Name, image, short description, rating, favorite state, prep/cook
-            time, servings, and top tags for quick browse decisions.
+    <main className="mx-auto flex w-full max-w-6xl flex-col gap-4 px-4 py-5 sm:px-6 sm:py-8">
+      <header>
+        <h1 className="font-display text-3xl font-bold">Our recipes</h1>
+        {recipesQuery.data ? (
+          <p className="text-muted-foreground">
+            Dishes we cook at home, {totalRecipes} so far.
           </p>
-          {!isAuthenticated ? (
-            <p className="mt-2 text-sm text-muted-foreground">
-              You are in browse mode. Login to create, edit, delete, and upload
-              images.
+        ) : null}
+      </header>
+
+      <RecipeFilters
+        search={search}
+        onSearchChange={setSearch}
+        tags={tagsQuery.data ?? []}
+        selectedTags={selectedTags}
+        onToggleTag={toggleTag}
+        onClear={clearFilters}
+      />
+
+      {recipesQuery.isLoading ? <RecipeListSkeleton /> : null}
+
+      {recipesQuery.isError ? (
+        <ErrorAlert
+          title="We couldn't fetch the recipes"
+          text="Check your connection and try again."
+          onRetry={() => void recipesQuery.refetch()}
+        />
+      ) : null}
+
+      {!recipesQuery.isLoading && !recipesQuery.isError ? (
+        <>
+          <RecipeList
+            recipes={recipes}
+            canManage={isAuthenticated}
+            isFiltered={search !== '' || selectedTags.length > 0}
+            onClearFilters={clearFilters}
+            onToggleFavorite={onToggleFavorite}
+            favoriteLoadingById={
+              toggleFavoriteMutation.isPending &&
+              toggleFavoriteMutation.variables
+                ? { [toggleFavoriteMutation.variables.id]: true }
+                : undefined
+            }
+          />
+
+          {isFetchingNextPage ? (
+            <p className="text-center text-muted-foreground">
+              Loading more recipes...
             </p>
           ) : null}
-        </section> */}
 
-        <section className="space-y-3">
-          <div className="space-y-3 rounded-xl border border-border/80 bg-card p-4 text-card-foreground">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
-              <Input
-                value={search}
-                onChange={(event) => {
-                  setSearch(event.target.value)
-                }}
-                placeholder="Search meals by name or description"
-              />
-              <Button type="button" variant="outline" onClick={clearFilters}>
-                Clear
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                onClick={onExportPdf}
-                disabled={isExportingPdf}
-                aria-label="Export all recipes to PDF"
-              >
-                <FileDown size={16} />
-                <span className="ml-1.5">
-                  {isExportingPdf ? 'Exporting...' : 'Export PDF'}
-                </span>
-              </Button>
-            </div>
-
-            <div className="space-y-2">
-              <button
-                type="button"
-                onClick={() => setIsTagsExpanded((expanded) => !expanded)}
-                aria-expanded={isTagsExpanded}
-                aria-controls="recipes-tags-filter"
-                className="inline-flex items-center gap-2 text-sm font-medium text-foreground"
-              >
-                <ChevronDown
-                  size={16}
-                  className={
-                    isTagsExpanded
-                      ? 'transition-transform'
-                      : 'rotate-[-90deg] transition-transform'
-                  }
-                />
-                Tags filter
-              </button>
-
-              {isTagsExpanded ? (
-                <div id="recipes-tags-filter" className="flex flex-wrap gap-2">
-                  {tagsQuery.data?.map((tag) => {
-                    const isActive = selectedTags.includes(tag)
-
-                    return (
-                      <button
-                        key={tag}
-                        type="button"
-                        onClick={() => toggleTag(tag)}
-                        className={
-                          isActive
-                            ? 'inline-flex h-8 items-center rounded-md bg-primary px-3 text-xs font-medium text-primary-foreground'
-                            : 'inline-flex h-8 items-center rounded-md border border-input px-3 text-xs font-medium text-muted-foreground'
-                        }
-                      >
-                        {tag}
-                      </button>
-                    )
-                  })}
-                </div>
-              ) : null}
-            </div>
-
-            {recipesQuery.data ? (
-              <p className="text-xs text-muted-foreground">
-                {totalRecipes} meals total
-              </p>
-            ) : null}
-          </div>
-
-          {recipesQuery.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading recipes...</p>
+          {!hasNextPage && recipes.length > 0 ? (
+            <p className="mt-4 text-center text-muted-foreground">
+              That&apos;s every recipe, for now.
+            </p>
           ) : null}
 
-          {recipesQuery.isError ? (
-            <p className="text-sm text-red-600">Could not load recipes.</p>
-          ) : null}
-
-          {!recipesQuery.isLoading && !recipesQuery.isError ? (
-            <>
-              <RecipeList
-                recipes={recipes}
-                canManage={isAuthenticated}
-                onToggleFavorite={onToggleFavorite}
-                favoriteLoadingById={
-                  toggleFavoriteMutation.isPending &&
-                  toggleFavoriteMutation.variables
-                    ? { [toggleFavoriteMutation.variables.id]: true }
-                    : undefined
-                }
-              />
-
-              {recipesQuery.isFetchingNextPage ? (
-                <p className="text-sm text-muted-foreground">
-                  Loading more meals...
-                </p>
-              ) : null}
-
-              {!recipesQuery.hasNextPage && recipes.length > 0 ? (
-                <p className="text-sm text-muted-foreground">
-                  You reached the end.
-                </p>
-              ) : null}
-
-              <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
-            </>
-          ) : null}
-        </section>
-      </main>
-
-      <AppNavBottom />
-    </div>
+          <div ref={loadMoreRef} className="h-4" aria-hidden="true" />
+        </>
+      ) : null}
+    </main>
   )
 }

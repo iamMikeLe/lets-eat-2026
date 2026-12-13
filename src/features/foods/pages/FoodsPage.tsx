@@ -2,8 +2,8 @@ import { useMemo, useState } from 'react'
 
 import { FoodList } from '@/features/foods/components/FoodList'
 import { useFoods } from '@/features/foods/hooks'
-import { AppHeader } from '@/shared/components/AppHeader'
-import { AppNavBottom } from '@/shared/components/AppNav'
+import { CardGridSkeleton } from '@/shared/components/CardGridSkeleton'
+import { ErrorAlert } from '@/shared/components/ErrorAlert'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
 
@@ -33,10 +33,8 @@ export function FoodsPage() {
   const totalFoods = foodsQuery.data?.length ?? 0
 
   return (
-    <div className="min-h-screen bg-gradient-to-b from-secondary/40 via-background to-background">
-      <AppHeader />
-
-      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 pb-24 sm:px-6 sm:py-8">
+    <>
+      <main className="mx-auto flex w-full max-w-5xl flex-col gap-6 px-4 py-6 sm:px-6 sm:py-8">
         <section className="space-y-3">
           <div className="space-y-3 rounded-xl border border-border/80 bg-card p-4 text-card-foreground">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
@@ -44,6 +42,7 @@ export function FoodsPage() {
                 value={search}
                 onChange={(event) => setSearch(event.target.value)}
                 placeholder="Search foods by description or place"
+                aria-label="Search foods"
               />
               <Button
                 type="button"
@@ -62,11 +61,15 @@ export function FoodsPage() {
           </div>
 
           {foodsQuery.isLoading ? (
-            <p className="text-sm text-muted-foreground">Loading foods...</p>
+            <CardGridSkeleton label="Loading foods" />
           ) : null}
 
           {foodsQuery.isError ? (
-            <p className="text-sm text-red-600">Could not load foods.</p>
+            <ErrorAlert
+              title="We couldn't fetch the foods"
+              text="Check your connection and try again."
+              onRetry={() => void foodsQuery.refetch()}
+            />
           ) : null}
 
           {!foodsQuery.isLoading && !foodsQuery.isError ? (
@@ -74,8 +77,6 @@ export function FoodsPage() {
           ) : null}
         </section>
       </main>
-
-      <AppNavBottom />
-    </div>
+    </>
   )
 }

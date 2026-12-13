@@ -1,19 +1,21 @@
 import { zodResolver } from '@hookform/resolvers/zod'
-import type { ChangeEvent } from 'react'
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useForm } from 'react-hook-form'
 import { Link, useNavigate, useParams } from 'react-router-dom'
 import { z } from 'zod'
 
-import { deleteMealImageByUrl, uploadMealImage } from '@/features/recipes/api'
+import { RecipeFormActions } from '@/features/recipes/components/RecipeFormActions'
+import { RecipeFormField } from '@/features/recipes/components/RecipeFormField'
+import { RecipeImageField } from '@/features/recipes/components/RecipeImageField'
+import { useRecipeImageField } from '@/features/recipes/components/useRecipeImageField'
 import {
   useCreateRecipe,
   useRecipe,
   useUpdateRecipe,
 } from '@/features/recipes/hooks'
-import { Button } from '@/shared/components/ui/button'
+import { useDraftAutosave, useFormDraft } from '@/shared/forms/useFormDraft'
 import { Input } from '@/shared/components/ui/input'
-import { compressImage } from '@/shared/lib/compressImage'
+import { Textarea } from '@/shared/components/ui/textarea'
 
 const recipeSchema = z.object({
   name: z.string().min(3, 'Name must be at least 3 characters'),
@@ -26,6 +28,9 @@ const recipeSchema = z.object({
 
 type RecipeFormData = z.infer<typeof recipeSchema>
 
+// A draft may be unfinished, so it is only checked for shape, not for the form's rules.
+const recipeDraftSchema = recipeSchema.extend({ name: z.string() })
+
 export function RecipeFormPage() {
   const { recipeId } = useParams()
   const isEditMode = Boolean(recipeId)
@@ -34,17 +39,13 @@ export function RecipeFormPage() {
   const recipeQuery = useRecipe(recipeId ?? '')
   const createRecipeMutation = useCreateRecipe()
   const updateRecipeMutation = useUpdateRecipe(recipeId ?? '')
-  const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null)
-  const [localImagePreviewUrl, setLocalImagePreviewUrl] = useState<string>('')
-  const [isImageMarkedForRemoval, setIsImageMarkedForRemoval] = useState(false)
-  const [imageUploadError, setImageUploadError] = useState<string | null>(null)
-  const [isCompressingImage, setIsCompressingImage] = useState(false)
-  const [isUploadingImage, setIsUploadingImage] = useState(false)
-  const [uploadProgressPercent, setUploadProgressPercent] = useState(0)
+  const image = useRecipeImageField(recipeQuery.data?.imageUrl)
+  const { draft, notice, submitError, submitGuarded, saveDraft, clearDraft } =
+    useFormDraft(recipeDraftSchema)
 
   const form = useForm<RecipeFormData>({
     resolver: zodResolver(recipeSchema),
-    defaultValues: {
+    defaultValues: draft ?? {
       name: '',
       description: '',
       tags: '',
@@ -54,120 +55,47 @@ export function RecipeFormPage() {
     },
   })
 
-  useEffect(() => {
-    return () => {
-      if (localImagePreviewUrl.startsWith('blob:')) {
-        URL.revokeObjectURL(localImagePreviewUrl)
-      }
-    }
-  }, [localImagePreviewUrl])
+  useDraftAutosave(form, saveDraft, clearDraft, image.hasSelectedImage)
 
   useEffect(() => {
     if (isEditMode && recipeQuery.data) {
-      form.reset({
-        name: recipeQuery.data.name,
-        description: recipeQuery.data.description ?? '',
-        tags: recipeQuery.data.tags.join(', '),
-        prepTime: recipeQuery.data.prepTime
-          ? String(recipeQuery.data.prepTime)
-          : '',
-        cookTime: recipeQuery.data.cookTime
-          ? String(recipeQuery.data.cookTime)
-          : '',
-        servings: recipeQuery.data.servings
-          ? String(recipeQuery.data.servings)
-          : '',
-      })
+      form.reset(
+        draft ?? {
+          name: recipeQuery.data.name,
+          description: recipeQuery.data.description ?? '',
+          tags: recipeQuery.data.tags.join(', '),
+          prepTime: recipeQuery.data.prepTime
+            ? String(recipeQuery.data.prepTime)
+            : '',
+          cookTime: recipeQuery.data.cookTime
+            ? String(recipeQuery.data.cookTime)
+            : '',
+          servings: recipeQuery.data.servings
+            ? String(recipeQuery.data.servings)
+            : '',
+        },
+      )
     }
-  }, [form, isEditMode, recipeQuery.data])
+  }, [draft, form, isEditMode, recipeQuery.data])
 
-  const imagePreviewUrl =
-    localImagePreviewUrl ||
-    (isImageMarkedForRemoval ? '' : recipeQuery.data?.imageUrl || '')
-
-  const onImageFileChange = async (event: ChangeEvent<HTMLInputElement>) => {
-    const file = event.target.files?.[0] ?? null
-
-    if (!file) return
-
-    if (!file.type.startsWith('image/')) {
-      setImageUploadError('Please choose an image file (jpg, png, webp, etc).')
-      return
-    }
-
-    if (localImagePreviewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(localImagePreviewUrl)
-    }
-
-    setImageUploadError(null)
-    setIsCompressingImage(true)
-
-    try {
-      const compressed = await compressImage(file)
-      setSelectedImageFile(compressed)
-      setIsImageMarkedForRemoval(false)
-      setLocalImagePreviewUrl(URL.createObjectURL(compressed))
-    } catch {
-      setImageUploadError('Failed to process image. Please try another file.')
-    } finally {
-      setIsCompressingImage(false)
-    }
-  }
-
-  const onRemoveImage = () => {
-    if (localImagePreviewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(localImagePreviewUrl)
-    }
-
-    setSelectedImageFile(null)
-    setLocalImagePreviewUrl('')
-    setImageUploadError(null)
-
-    if (recipeQuery.data?.imageUrl) {
-      setIsImageMarkedForRemoval(true)
-    }
-  }
-
-  const onSubmit = async (values: RecipeFormData) => {
+  const saveRecipe = async (values: RecipeFormData) => {
     const parseOptionalNumber = (value?: string) => {
       if (!value?.trim()) {
-        return undefined
+        return null
       }
 
       const nextValue = Number(value)
-      return Number.isFinite(nextValue) ? nextValue : undefined
+      return Number.isFinite(nextValue) ? nextValue : null
     }
 
     const currentImageUrl = recipeQuery.data?.imageUrl
-    let nextImageUrl: string | null | undefined = isImageMarkedForRemoval
-      ? null
-      : currentImageUrl
+    const nextImageUrl = await image.resolveImageUrl()
 
-    if (selectedImageFile) {
-      setIsUploadingImage(true)
-      setUploadProgressPercent(0)
-      setImageUploadError(null)
-
-      try {
-        nextImageUrl = await uploadMealImage(
-          selectedImageFile,
-          (progressPercent) => {
-            setUploadProgressPercent(progressPercent)
-          },
-        )
-      } catch {
-        setImageUploadError('Image upload failed. Please try again.')
-        setIsUploadingImage(false)
-        return
-      }
-
-      setIsUploadingImage(false)
-      setUploadProgressPercent(100)
-    }
+    if (nextImageUrl === false) return
 
     const payload = {
       name: values.name,
-      description: values.description?.trim() ? values.description : undefined,
+      description: values.description?.trim() ? values.description : null,
       tags: values.tags
         ? values.tags
             .split(',')
@@ -182,16 +110,12 @@ export function RecipeFormPage() {
 
     if (isEditMode && recipeId) {
       await updateRecipeMutation.mutateAsync(payload)
+      clearDraft()
 
       if (currentImageUrl && currentImageUrl !== nextImageUrl) {
-        try {
-          await deleteMealImageByUrl(currentImageUrl)
-        } catch {
-          setImageUploadError(
-            'Recipe saved, but old image could not be deleted from Media Library.',
-          )
-          return
-        }
+        const wasDeleted = await image.deleteReplacedImage(currentImageUrl)
+
+        if (!wasDeleted) return
       }
 
       navigate(`/recipes/${recipeId}`)
@@ -199,7 +123,16 @@ export function RecipeFormPage() {
     }
 
     const createdRecipe = await createRecipeMutation.mutateAsync(payload)
+    clearDraft()
     navigate(`/recipes/${createdRecipe.id}`)
+  }
+
+  const onSubmit = (values: RecipeFormData) =>
+    submitGuarded(values, image.hasSelectedImage, () => saveRecipe(values))
+
+  const cancel = () => {
+    clearDraft()
+    navigate('/recipes')
   }
 
   if (isEditMode && recipeQuery.isLoading) {
@@ -213,7 +146,7 @@ export function RecipeFormPage() {
   if (isEditMode && recipeQuery.isError) {
     return (
       <div className="mx-auto mt-10 max-w-3xl space-y-3 px-6">
-        <p className="text-sm text-red-600">Could not load recipe.</p>
+        <p className="text-sm text-destructive">Could not load recipe.</p>
         <Link to="/recipes" className="text-sm text-primary underline">
           Back to recipes
         </Link>
@@ -222,7 +155,7 @@ export function RecipeFormPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-3xl flex-col gap-6 px-6 py-10">
+    <main className="mx-auto flex w-full max-w-3xl flex-col gap-6 px-4 pt-8 sm:px-6 sm:py-10">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight">
           {isEditMode ? 'Edit recipe' : 'Create recipe'}
@@ -234,139 +167,106 @@ export function RecipeFormPage() {
         </p>
       </header>
 
-      <section className="rounded-lg border bg-card p-4 text-card-foreground">
-        <form onSubmit={form.handleSubmit(onSubmit)} className="space-y-4">
-          <div className="space-y-1">
-            <Input placeholder="Meal name" {...form.register('name')} />
-            {form.formState.errors.name ? (
-              <p className="text-xs text-red-600">
-                {form.formState.errors.name.message}
-              </p>
-            ) : null}
-          </div>
+      {notice ? (
+        <p role="status" className="text-sm text-muted-foreground">
+          {notice}
+        </p>
+      ) : null}
 
-          <div className="space-y-1">
-            <Input
-              placeholder="Recipe description"
-              {...form.register('description')}
-            />
-            {form.formState.errors.description ? (
-              <p className="text-xs text-red-600">
-                {form.formState.errors.description.message}
-              </p>
-            ) : null}
-          </div>
-
-          <div className="space-y-1">
-            <Input
-              placeholder="Tags (comma separated)"
-              {...form.register('tags')}
-            />
-          </div>
-
-          <div className="grid gap-3 sm:grid-cols-3">
-            <Input
-              type="number"
-              min={0}
-              placeholder="Prep min"
-              {...form.register('prepTime')}
-            />
-            <Input
-              type="number"
-              min={0}
-              placeholder="Cook min"
-              {...form.register('cookTime')}
-            />
-            <Input
-              type="number"
-              min={1}
-              placeholder="Servings"
-              {...form.register('servings')}
-            />
-          </div>
-
-          <div className="space-y-1">
-            <Input
-              type="file"
-              accept="image/*"
-              disabled={isCompressingImage}
-              onChange={onImageFileChange}
-            />
-            {imageUploadError ? (
-              <p className="text-xs text-red-600">{imageUploadError}</p>
-            ) : (
-              <p className="text-xs text-muted-foreground">
-                Upload a meal photo. The uploaded image URL is saved in this
-                meal.
-              </p>
+      <section className="rounded-lg border bg-card p-4 sm:p-6 text-card-foreground">
+        <form
+          onSubmit={form.handleSubmit(onSubmit)}
+          className="space-y-5 [&_input]:scroll-mb-[calc(9rem+env(safe-area-inset-bottom))] [&_textarea]:scroll-mb-[calc(9rem+env(safe-area-inset-bottom))] sm:[&_input]:scroll-mb-0 sm:[&_textarea]:scroll-mb-0"
+        >
+          <RecipeFormField
+            label="Name"
+            error={form.formState.errors.name?.message}
+          >
+            {(controlProps) => (
+              <Input {...controlProps} {...form.register('name')} />
             )}
-            {(imagePreviewUrl || recipeQuery.data?.imageUrl) &&
-            !isUploadingImage &&
-            !isCompressingImage ? (
-              <Button type="button" variant="outline" onClick={onRemoveImage}>
-                Remove image
-              </Button>
-            ) : null}
-            {isImageMarkedForRemoval ? (
-              <p className="text-xs text-muted-foreground">
-                Image will be removed when you save changes.
-              </p>
-            ) : null}
-            {isCompressingImage ? (
-              <p className="text-xs text-muted-foreground">
-                Compressing image...
-              </p>
-            ) : null}
-            {isUploadingImage ? (
-              <div className="space-y-1">
-                <div className="h-2 w-full overflow-hidden rounded bg-muted">
-                  <div
-                    className="h-full bg-primary transition-all"
-                    style={{ width: `${uploadProgressPercent}%` }}
-                  />
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  Uploading image... {uploadProgressPercent}%
-                </p>
-              </div>
-            ) : null}
-            {imagePreviewUrl ? (
-              <div className="mt-2 aspect-[16/9] w-full overflow-hidden rounded-md border bg-muted">
-                <img
-                  src={imagePreviewUrl}
-                  alt="Meal preview"
-                  className="h-full w-full object-cover"
+          </RecipeFormField>
+
+          <RecipeFormField
+            label="Description"
+            error={form.formState.errors.description?.message}
+          >
+            {(controlProps) => (
+              <Textarea {...controlProps} {...form.register('description')} />
+            )}
+          </RecipeFormField>
+
+          <RecipeFormField label="Tags" hint="Separate tags with commas.">
+            {(controlProps) => (
+              <Input {...controlProps} {...form.register('tags')} />
+            )}
+          </RecipeFormField>
+
+          <div className="grid gap-4 sm:grid-cols-3">
+            <RecipeFormField label="Prep time (min)">
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  {...form.register('prepTime')}
                 />
-              </div>
-            ) : null}
+              )}
+            </RecipeFormField>
+            <RecipeFormField label="Cook time (min)">
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  type="number"
+                  min={0}
+                  inputMode="numeric"
+                  {...form.register('cookTime')}
+                />
+              )}
+            </RecipeFormField>
+            <RecipeFormField label="Servings">
+              {(controlProps) => (
+                <Input
+                  {...controlProps}
+                  type="number"
+                  min={1}
+                  inputMode="numeric"
+                  {...form.register('servings')}
+                />
+              )}
+            </RecipeFormField>
           </div>
 
-          <div className="flex gap-2">
-            <Button
-              type="submit"
-              disabled={
-                createRecipeMutation.isPending ||
-                updateRecipeMutation.isPending ||
-                isCompressingImage ||
-                isUploadingImage
-              }
-            >
-              {isCompressingImage
+          <RecipeImageField
+            image={image}
+            savedImageUrl={recipeQuery.data?.imageUrl}
+          />
+
+          {submitError ? (
+            <p role="alert" className="text-sm text-destructive">
+              {submitError}
+            </p>
+          ) : null}
+
+          <RecipeFormActions
+            submitLabel={
+              image.isCompressingImage
                 ? 'Compressing image...'
-                : isUploadingImage
+                : image.isUploadingImage
                   ? 'Uploading image...'
                   : isEditMode
                     ? 'Save changes'
-                    : 'Create recipe'}
-            </Button>
-            <Button
-              type="button"
-              variant="outline"
-              onClick={() => navigate('/recipes')}
-            >
-              Cancel
-            </Button>
-          </div>
+                    : 'Create recipe'
+            }
+            isSubmitDisabled={
+              createRecipeMutation.isPending ||
+              updateRecipeMutation.isPending ||
+              image.isCompressingImage ||
+              image.isUploadingImage
+            }
+            onCancel={cancel}
+          />
         </form>
       </section>
     </main>

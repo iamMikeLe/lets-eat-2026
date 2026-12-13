@@ -8,9 +8,11 @@ export function RequireAuth({ children }: PropsWithChildren) {
   const { isAuthenticated } = useAuth()
 
   if (!isAuthenticated) {
+    const redirectPath = `${location.pathname}${location.search}`
+
     return (
       <Navigate
-        to={`/auth?redirect=${encodeURIComponent(location.pathname)}`}
+        to={`/auth?redirect=${encodeURIComponent(redirectPath)}`}
         replace
       />
     )

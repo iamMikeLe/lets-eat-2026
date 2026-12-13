@@ -1,5 +1,6 @@
 export type ThemeMode = 'light' | 'dark'
 
+// Also read by the inline script in index.html; keep the key in sync.
 const THEME_STORAGE_KEY = 'lets-eat-theme'
 
 function isThemeMode(value: unknown): value is ThemeMode {
@@ -11,7 +12,12 @@ export function getPreferredTheme(): ThemeMode {
     return 'light'
   }
 
-  const storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
+  let storedTheme: string | null = null
+  try {
+    storedTheme = window.localStorage.getItem(THEME_STORAGE_KEY)
+  } catch {
+    // Storage is blocked; follow the system theme.
+  }
 
   if (isThemeMode(storedTheme)) {
     return storedTheme
@@ -29,7 +35,23 @@ export function applyTheme(mode: ThemeMode): void {
 
   const rootElement = window.document.documentElement
   rootElement.classList.toggle('dark', mode === 'dark')
-  window.localStorage.setItem(THEME_STORAGE_KEY, mode)
+  try {
+    window.localStorage.setItem(THEME_STORAGE_KEY, mode)
+  } catch {
+    // Storage is blocked; the theme still applies for this visit.
+  }
+}
+
+// Sets the class only; the choice is saved when the user picks a theme.
+export function applyStartingTheme(): void {
+  if (typeof window === 'undefined') {
+    return
+  }
+
+  window.document.documentElement.classList.toggle(
+    'dark',
+    getPreferredTheme() === 'dark',
+  )
 }
 
 export function toggleTheme(mode: ThemeMode): ThemeMode {

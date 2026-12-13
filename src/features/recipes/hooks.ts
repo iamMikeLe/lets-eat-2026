@@ -7,13 +7,17 @@ import {
 
 import {
   createRecipe,
+  deleteMealImageByUrl,
   deleteRecipe,
   getRecipeById,
   getRecipes,
   getRecipeTags,
   toggleRecipeFavorite,
   updateRecipe,
+  uploadMealImage,
+  type UploadProgressCallback,
 } from './api'
+export { RecipeNotFoundError } from './api'
 import type { RecipePayload, RecipesQueryParams } from './types'
 
 export const recipesQueryKey = ['recipes'] as const
@@ -121,5 +125,23 @@ export function useToggleRecipeFavorite() {
         }),
       ])
     },
+  })
+}
+
+export function useUploadMealImage() {
+  return useMutation({
+    mutationFn: ({
+      file,
+      onProgress,
+    }: {
+      file: File
+      onProgress?: UploadProgressCallback
+    }) => uploadMealImage(file, onProgress),
+  })
+}
+
+export function useDeleteMealImage() {
+  return useMutation({
+    mutationFn: (imageUrl: string) => deleteMealImageByUrl(imageUrl),
   })
 }

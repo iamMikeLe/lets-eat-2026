@@ -3,13 +3,31 @@ import { useState } from 'react'
 import { useNavigate, useSearchParams } from 'react-router-dom'
 
 import { useAuth } from '@/features/auth/useAuth'
+import { AuthStorageUnavailableError } from '@/shared/auth/token'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+
+function safeRedirectPath(value: string | null) {
+  if (value === null || !value.startsWith('/')) return '/recipes'
+  // The URL parser drops tabs and newlines and reads `\` as `/`, so resolve
+  // the value the way the browser will and keep it only if it stays on this origin.
+  let url: URL
+  try {
+    url = new URL(value, window.location.origin)
+  } catch {
+    return '/recipes'
+  }
+  // Dot segments can leave a path starting with `//`, which loads as another site.
+  if (url.origin !== window.location.origin || url.pathname.startsWith('//')) {
+    return '/recipes'
+  }
+  return url.pathname + url.search + url.hash
+}
 
 export function AuthPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
-  const redirectPath = searchParams.get('redirect') || '/recipes'
+  const redirectPath = safeRedirectPath(searchParams.get('redirect'))
 
   const { isAuthenticated, login, logout } = useAuth()
 
@@ -26,8 +44,12 @@ export function AuthPage() {
     try {
       await login(identifier, password)
       navigate(redirectPath)
-    } catch {
-      setErrorMessage('Authentication failed. Please check credentials.')
+    } catch (error) {
+      setErrorMessage(
+        error instanceof AuthStorageUnavailableError
+          ? 'Your browser is blocking storage, so the login cannot be kept. Allow site storage and try again.'
+          : 'Authentication failed. Please check credentials.',
+      )
       setIsLoading(false)
       return
     }
@@ -36,7 +58,7 @@ export function AuthPage() {
   }
 
   return (
-    <main className="mx-auto flex min-h-screen w-full max-w-md flex-col justify-center gap-6 px-6 py-10">
+    <main className="mx-auto flex min-h-[60vh] w-full max-w-md flex-col justify-center gap-6 px-6 py-10">
       <header className="space-y-2">
         <h1 className="text-2xl font-bold tracking-tight">Login</h1>
         <p className="text-sm text-muted-foreground">
@@ -60,23 +82,29 @@ export function AuthPage() {
             </div>
           </div>
         ) : (
-          <form onSubmit={onSubmit} className="space-y-3">
-            <Input
-              value={identifier}
-              onChange={(event) => setIdentifier(event.target.value)}
-              placeholder="Email or username"
-              autoComplete="username"
-            />
-            <Input
-              type="password"
-              value={password}
-              onChange={(event) => setPassword(event.target.value)}
-              placeholder="Password"
-              autoComplete="current-password"
-            />
+          <form onSubmit={onSubmit} className="space-y-4">
+            <label className="block space-y-1.5 text-sm font-medium">
+              Email or username
+              <Input
+                value={identifier}
+                onChange={(event) => setIdentifier(event.target.value)}
+                autoComplete="username"
+              />
+            </label>
+            <label className="block space-y-1.5 text-sm font-medium">
+              Password
+              <Input
+                type="password"
+                value={password}
+                onChange={(event) => setPassword(event.target.value)}
+                autoComplete="current-password"
+              />
+            </label>
 
             {errorMessage ? (
-              <p className="text-xs text-red-600">{errorMessage}</p>
+              <p role="alert" className="text-sm font-medium text-destructive">
+                {errorMessage}
+              </p>
             ) : null}
 
             <Button type="submit" disabled={isLoading}>

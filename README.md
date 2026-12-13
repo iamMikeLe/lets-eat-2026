@@ -1,73 +1,83 @@
-# React + TypeScript + Vite
+# Eat with Mike
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+A personal food journal: home recipes worth cooking again, and the restaurants and dishes worth going
+back for. Anyone can browse; signing in unlocks adding and editing.
 
-Currently, two official plugins are available:
+**Live:** [lets-eat-2026.vercel.app](https://lets-eat-2026.vercel.app)
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Babel](https://babeljs.io/) (or [oxc](https://oxc.rs) when used in [rolldown-vite](https://vite.dev/guide/rolldown)) for Fast Refresh
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/) for Fast Refresh
+## Features
 
-## React Compiler
+- **Recipes** with ingredients, steps, prep and cook time, servings, tags and a photo
+- **Places**: restaurants with address, rating, price level, visit date, tags and a cover photo
+- **Dishes** per place, with their own photos and ratings
+- **Foods**: every dish from every place in one searchable list
+- Search, favourites and infinite scrolling on the recipe and place lists
+- **Menu builder** with a PDF download of the menu
+- Photos are compressed in the browser before upload
+- Warm, family-recipe-box look in a light and a dark theme, following the system setting by default
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+## Tech stack
 
-## Expanding the ESLint configuration
+- **React 19** and **TypeScript**, built with **Vite**
+- **TanStack Query** for server state and infinite lists
+- **React Hook Form** with **Zod** validation
+- **Tailwind CSS** with **shadcn/ui** primitives and **lucide** icons; **Fraunces** and **Nunito** fonts, self-hosted
+- **jsPDF** for the menu PDF
+- Backend: a self-hosted **Strapi 5** API (separate repository), with Strapi's local auth
+- Hosted on **Vercel**
 
-If you are developing a production application, we recommend updating the configuration to enable type-aware lint rules:
+## Getting started
 
-```js
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
+Prerequisites: Node.js 26 (see `.nvmrc`).
 
-      // Remove tseslint.configs.recommended and replace with this
-      tseslint.configs.recommendedTypeChecked,
-      // Alternatively, use this for stricter rules
-      tseslint.configs.strictTypeChecked,
-      // Optionally, add this for stylistic rules
-      tseslint.configs.stylisticTypeChecked,
-
-      // Other configs...
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+```bash
+npm ci
+npm run dev
 ```
 
-You can also install [eslint-plugin-react-x](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-x) and [eslint-plugin-react-dom](https://github.com/Rel1cx/eslint-react/tree/main/packages/plugins/eslint-plugin-react-dom) for React-specific lint rules:
+The app talks to the production API; its address is set at the top of each feature's `api.ts`
+(`src/features/*/api.ts`).
 
-```js
-// eslint.config.js
-import reactX from 'eslint-plugin-react-x'
-import reactDom from 'eslint-plugin-react-dom'
+| Command                                   | What it does                              |
+| ----------------------------------------- | ----------------------------------------- |
+| `npm run dev`                             | Start the development server              |
+| `npm run build`                           | Type-check and build for production       |
+| `npm run lint`                            | Run ESLint                                |
+| `npm run format` / `npm run format:check` | Format with Prettier, or check formatting |
+| `npm test`                                | Run the tests once (Vitest)               |
+| `npm run preview`                         | Preview the production build              |
 
-export default defineConfig([
-  globalIgnores(['dist']),
-  {
-    files: ['**/*.{ts,tsx}'],
-    extends: [
-      // Other configs...
-      // Enable lint rules for React
-      reactX.configs['recommended-typescript'],
-      // Enable lint rules for React DOM
-      reactDom.configs.recommended,
-    ],
-    languageOptions: {
-      parserOptions: {
-        project: ['./tsconfig.node.json', './tsconfig.app.json'],
-        tsconfigRootDir: import.meta.dirname,
-      },
-      // other options...
-    },
-  },
-])
+## Project structure
+
+```text
+src/
+├── app/                 app shell and providers (React Query, theme, auth)
+├── routes/              routes; create and edit pages require sign-in
+├── features/
+│   ├── recipes/         api.ts, hooks.ts, types.ts, components/, pages/, pdf.ts
+│   ├── places/          places and their dishes
+│   ├── foods/           all dishes across places
+│   └── auth/            sign-in and session
+└── shared/              header, navigation, shadcn/ui primitives, theme, image compression
 ```
+
+Each feature keeps the same shape: `api.ts` holds the API calls, `hooks.ts` wraps them in TanStack
+Query, and pages and components only use the hooks.
+
+## Styling
+
+The look is a warm, food-themed palette (cream and espresso, tomato and olive accents) set as CSS
+variables in `src/index.css` for both themes and mapped to Tailwind tokens in `tailwind.config.js`.
+Components use the tokens (`bg-primary`, `text-muted-foreground`, `border-input`), never raw colour
+classes such as `red-500` or `gray-200`, and never fixed pixel text sizes. Buttons and fields are at
+least 44px tall. The reasoning and the palette's contrast ratios are in
+[`docs/design/ui-direction.md`](docs/design/ui-direction.md).
+
+## Quality
+
+ESLint, Prettier, the TypeScript build and the Vitest suite (`npm test`) are the checks. Work is
+planned, built and reviewed with the Claude Code workflow in [`CLAUDE.md`](CLAUDE.md) and `.claude/`.
+
+## Deployment
+
+A static single-page app on Vercel; `vercel.json` rewrites every route to `index.html`.
