@@ -101,7 +101,7 @@ export function RecipeDetailPage() {
       </div>
 
       <div className="overflow-hidden rounded-2xl border border-border/60 bg-card text-card-foreground shadow-sm">
-        <div className="relative aspect-[16/9] w-full bg-accent">
+        <div className="relative aspect-[4/3] w-full bg-accent">
           {recipe.imageUrl ? (
             <img
               src={recipe.imageUrl}
