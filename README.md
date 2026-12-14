@@ -3,7 +3,7 @@
 A personal food journal: home recipes worth cooking again, and the restaurants and dishes worth going
 back for. Anyone can browse; signing in unlocks adding and editing.
 
-**Live:** [lets-eat-2026.vercel.app](https://lets-eat-2026.vercel.app)
+**Live:** [eatwith.mike-le.info](https://eatwith.mike-le.info)
 
 ## Features
 
@@ -35,8 +35,8 @@ npm ci
 npm run dev
 ```
 
-The app talks to the production API; its address is set at the top of each feature's `api.ts`
-(`src/features/*/api.ts`).
+The app talks to the production API; its address is set at the top of `src/features/auth/api.ts`,
+`src/features/places/strapi.ts` and `src/features/recipes/strapi.ts`.
 
 | Command                                   | What it does                              |
 | ----------------------------------------- | ----------------------------------------- |
@@ -45,6 +45,7 @@ The app talks to the production API; its address is set at the top of each featu
 | `npm run lint`                            | Run ESLint                                |
 | `npm run format` / `npm run format:check` | Format with Prettier, or check formatting |
 | `npm test`                                | Run the tests once (Vitest)               |
+| `npm run test:e2e`                        | Run the Playwright end-to-end tests       |
 | `npm run preview`                         | Preview the production build              |
 
 ## Project structure
@@ -54,11 +55,12 @@ src/
 ├── app/                 app shell and providers (React Query, theme, auth)
 ├── routes/              routes; create and edit pages require sign-in
 ├── features/
-│   ├── recipes/         api.ts, hooks.ts, types.ts, components/, pages/, pdf.ts
+│   ├── recipes/         api.ts, hooks.ts, types.ts, components/, pages/
 │   ├── places/          places and their dishes
+│   ├── menu/            menu builder and its PDF
 │   ├── foods/           all dishes across places
 │   └── auth/            sign-in and session
-└── shared/              header, navigation, shadcn/ui primitives, theme, image compression
+└── shared/              header, navigation, shadcn/ui primitives, theme, form drafts, image and PDF font helpers
 ```
 
 Each feature keeps the same shape: `api.ts` holds the API calls, `hooks.ts` wraps them in TanStack
@@ -75,9 +77,16 @@ least 44px tall. The reasoning and the palette's contrast ratios are in
 
 ## Quality
 
-ESLint, Prettier, the TypeScript build and the Vitest suite (`npm test`) are the checks. Work is
-planned, built and reviewed with the Claude Code workflow in [`CLAUDE.md`](CLAUDE.md) and `.claude/`.
+ESLint, Prettier, the TypeScript build and the Vitest suite (`npm test`) are the checks. Playwright
+end-to-end smoke tests (`npm run test:e2e`) start the dev server on their own port and mock the API.
+On every pull request, CI (`.github/workflows/check.yml`) runs the `check` job (lint, format check,
+build, tests) and the `e2e` job. Work is planned, built and reviewed with the Claude Code workflow
+in [`CLAUDE.md`](CLAUDE.md) and `.claude/`.
 
 ## Deployment
 
 A static single-page app on Vercel; `vercel.json` rewrites every route to `index.html`.
+
+## License
+
+MIT, see [LICENSE](LICENSE).
