@@ -79,7 +79,7 @@ export function RecipeImageField({
         </div>
       ) : null}
       {image.imagePreviewUrl ? (
-        <div className="mt-2 aspect-[16/9] w-full overflow-hidden rounded-md border bg-muted">
+        <div className="mt-2 aspect-[4/3] w-full overflow-hidden rounded-md border bg-muted">
           <img
             src={image.imagePreviewUrl}
             alt="Meal preview"

@@ -33,7 +33,7 @@ export function FoodList({ foods }: FoodListProps) {
             to={`/places/${food.placeId}`}
             className="group relative flex flex-col overflow-hidden rounded-xl border border-border/60 bg-card text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-1 hover:ring-primary/30"
           >
-            <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+            <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
               {food.imageUrl ? (
                 <img
                   src={food.imageUrl}

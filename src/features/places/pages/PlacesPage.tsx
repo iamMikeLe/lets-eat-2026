@@ -135,7 +135,7 @@ export function PlacesPage() {
           </div>
 
           {placesQuery.isLoading ? (
-            <CardGridSkeleton label="Loading places" />
+            <CardGridSkeleton label="Loading places" frame="place" />
           ) : null}
 
           {placesQuery.isError ? (
