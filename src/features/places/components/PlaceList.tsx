@@ -61,7 +61,7 @@ export function PlaceList({
             className="flex flex-col rounded-xl border-border/60 shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-1 hover:ring-primary/30"
             bodyClassName="flex flex-1 flex-col gap-2 p-4"
             media={
-              <div className="relative aspect-[16/10] w-full overflow-hidden bg-muted">
+              <div className="relative aspect-[16/9] w-full overflow-hidden bg-muted">
                 {place.coverImageUrl ? (
                   <img
                     src={place.coverImageUrl}

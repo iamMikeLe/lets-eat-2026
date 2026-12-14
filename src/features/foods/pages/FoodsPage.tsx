@@ -61,7 +61,7 @@ export function FoodsPage() {
           </div>
 
           {foodsQuery.isLoading ? (
-            <CardGridSkeleton label="Loading foods" />
+            <CardGridSkeleton label="Loading foods" frame="food" />
           ) : null}
 
           {foodsQuery.isError ? (
