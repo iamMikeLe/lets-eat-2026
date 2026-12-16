@@ -100,7 +100,7 @@ export function RecipeDetailPage() {
         ) : null}
       </div>
 
-      <div className="overflow-hidden rounded-2xl border border-border/60 bg-card text-card-foreground shadow-sm">
+      <div className="overflow-hidden rounded-2xl border border-border/60 bg-card text-card-foreground shadow-sm [overflow-wrap:anywhere]">
         <div className="relative aspect-[4/3] w-full bg-accent">
           {recipe.imageUrl ? (
             <img
@@ -125,7 +125,7 @@ export function RecipeDetailPage() {
             ) : null}
           </div>
 
-          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+          <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4 [&>div]:min-w-0">
             <Stat
               icon={<Star size={14} aria-hidden="true" />}
               label="Rating"

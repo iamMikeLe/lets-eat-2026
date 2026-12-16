@@ -32,7 +32,7 @@ export function LibraryCard({
       disabled={isPlaced}
       onClick={() => onSelect(dish)}
       className={cn(
-        'relative flex flex-col overflow-hidden rounded-lg border border-border bg-card text-left shadow-warm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:cursor-grab enabled:hover:bg-muted',
+        'relative flex min-w-0 flex-col overflow-hidden [overflow-wrap:anywhere] rounded-lg border border-border bg-card text-left shadow-warm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring enabled:cursor-grab enabled:hover:bg-muted',
         isSelected && 'ring-2 ring-primary',
         isPlaced && 'opacity-60',
         isDragging && 'opacity-40',

@@ -110,7 +110,7 @@ export function DishManager({ placeId, dishes }: DishManagerProps) {
           ) : (
             <div
               key={dish.id}
-              className="overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm"
+              className="min-w-0 overflow-hidden rounded-2xl border border-border/60 bg-card shadow-sm [overflow-wrap:anywhere]"
             >
               {dish.imageUrl ? (
                 <div className="aspect-[4/3] w-full bg-muted">

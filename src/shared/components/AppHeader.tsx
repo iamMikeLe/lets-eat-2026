@@ -106,7 +106,7 @@ export function AppHeader() {
           ) : (
             <Link
               to="/auth"
-              className="inline-flex h-11 items-center justify-center gap-1.5 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted sm:px-4"
+              className="inline-flex h-11 min-w-11 items-center justify-center gap-1.5 rounded-md border border-input px-3 text-sm font-medium hover:bg-muted sm:px-4"
               aria-label="Login"
             >
               <LogIn size={16} />
