@@ -7,12 +7,11 @@ import { PlaceFormPage } from './PlaceFormPage'
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { clearAuthToken } from '@/shared/auth/token'
 import { buildValidTestToken } from '@/test/jwt'
+import { applyCrop } from '@/test/applyCrop'
 import { renderWithProviders } from '@/test/render'
 
-// jsdom has no canvas, so compression is replaced by a pass-through.
-vi.mock('@/shared/lib/compressImage', () => ({
-  compressImage: (file: File) => Promise.resolve(file),
-}))
+// jsdom has no canvas, so cropping is replaced by a pass-through.
+vi.mock('@/shared/lib/compressImage', () => import('@/test/cropImageMock'))
 
 const TOKEN_KEY = 'lets-eat-auth-token'
 const NOTICE = 'Your draft was restored, please submit again.'
@@ -57,6 +56,7 @@ describe('PlaceFormPage draft', () => {
       screen.getByLabelText('Cover photo'),
       new File(['pixels'], 'cafe.png', { type: 'image/png' }),
     )
+    await applyCrop(user)
     await user.click(
       await screen.findByRole('button', { name: 'Remove image' }),
     )

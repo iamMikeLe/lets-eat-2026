@@ -1,9 +1,14 @@
 import type { ChangeEvent } from 'react'
 import { useEffect, useId, useState } from 'react'
 
+import { LazyPhotoCropDialog } from '@/shared/components/LazyPhotoCropDialog'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
-import { compressImage } from '@/shared/lib/compressImage'
+import {
+  cropImage,
+  PLACE_PHOTO_FRAME,
+  type CropArea,
+} from '@/shared/lib/compressImage'
 
 export type PlaceImageSelection = {
   file: File | null
@@ -36,6 +41,7 @@ export function PlaceImageField({
   onCompressingChange,
 }: PlaceImageFieldProps) {
   const [localPreviewUrl, setLocalPreviewUrl] = useState('')
+  const [cropSourceFile, setCropSourceFile] = useState<File | null>(null)
   const [isCompressing, setIsCompressing] = useState(false)
   const inputId = useId()
   const messageId = `${inputId}-message`
@@ -62,14 +68,22 @@ export function PlaceImageField({
       return
     }
 
-    revokeBlobUrl(localPreviewUrl)
+    // Clear the input so choosing the same file again opens the editor again.
+    event.target.value = ''
     onErrorChange(null)
+    setCropSourceFile(file)
+  }
+
+  const onCropApply = async (area: CropArea) => {
+    if (!cropSourceFile) return
+    setCropSourceFile(null)
     updateCompressing(true)
 
     try {
-      const compressed = await compressImage(file)
-      onSelectionChange({ file: compressed, isMarkedForRemoval: false })
-      setLocalPreviewUrl(URL.createObjectURL(compressed))
+      const cropped = await cropImage(cropSourceFile, area, PLACE_PHOTO_FRAME)
+      revokeBlobUrl(localPreviewUrl)
+      onSelectionChange({ file: cropped, isMarkedForRemoval: false })
+      setLocalPreviewUrl(URL.createObjectURL(cropped))
     } catch {
       onErrorChange('Failed to process image. Please try another file.')
     } finally {
@@ -156,6 +170,14 @@ export function PlaceImageField({
             className="h-full w-full object-cover"
           />
         </div>
+      ) : null}
+      {cropSourceFile ? (
+        <LazyPhotoCropDialog
+          file={cropSourceFile}
+          frame={PLACE_PHOTO_FRAME}
+          onApply={onCropApply}
+          onCancel={() => setCropSourceFile(null)}
+        />
       ) : null}
     </div>
   )
