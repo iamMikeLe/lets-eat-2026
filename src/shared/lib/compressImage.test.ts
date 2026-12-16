@@ -148,6 +148,20 @@ describe('cropImage', () => {
     expect(file.name).toBe('ramen.jpg')
   })
 
+  it('fails when the browser cannot encode the picture', async () => {
+    vi.spyOn(HTMLCanvasElement.prototype, 'toBlob').mockImplementation(
+      (callback) => callback(null),
+    )
+
+    await expect(
+      cropImage(
+        new File(['x'], 'a.png', { type: 'image/png' }),
+        { x: 0, y: 0, width: 10, height: 10 },
+        FOOD_PHOTO_FRAME,
+      ),
+    ).rejects.toThrow('Compression failed')
+  })
+
   it('fails when the picture cannot be loaded', async () => {
     class BrokenImage {
       onload: () => void = () => {}

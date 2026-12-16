@@ -9,7 +9,7 @@ type CropperStubProps = {
   ) => void
 }
 
-export default function CropperStub({ onCropComplete }: CropperStubProps) {
+export function CropperStub({ onCropComplete }: CropperStubProps) {
   useEffect(() => {
     onCropComplete(STUB_CROP_AREA, STUB_CROP_AREA)
   }, [onCropComplete])

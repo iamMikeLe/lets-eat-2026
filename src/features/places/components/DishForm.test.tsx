@@ -1,15 +1,21 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, within } from '@testing-library/react'
+import {
+  fireEvent,
+  render,
+  screen,
+  waitFor,
+  within,
+} from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { ReactElement } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+
+import { applyCrop } from '@/test/applyCrop'
 
 import { DishForm } from './DishForm'
 
 const uploadImage = vi.fn()
 const deleteImage = vi.fn()
-
-import { applyCrop } from '@/test/applyCrop'
 
 vi.mock('@/features/places/hooks', () => ({
   useUploadPlaceImage: () => ({ mutateAsync: uploadImage }),
@@ -168,5 +174,51 @@ describe('DishForm', () => {
       'src',
       'https://cdn.example/old.jpg',
     )
+  })
+
+  it('returns focus to the photo input when the crop is cancelled', async () => {
+    const user = userEvent.setup()
+    renderWithQuery(
+      <DishForm
+        submitLabel="Add dish"
+        isSubmitting={false}
+        onCancel={() => {}}
+        onSubmit={() => {}}
+      />,
+    )
+    const photoInput = screen.getByLabelText('Photo')
+
+    // The input has focus when a photo is chosen in a browser.
+    photoInput.focus()
+    fireEvent.change(photoInput, {
+      target: { files: [new File(['x'], 'ramen.png', { type: 'image/png' })] },
+    })
+    const dialog = await screen.findByRole('dialog')
+    await user.click(within(dialog).getByRole('button', { name: 'Cancel' }))
+
+    await waitFor(() => expect(photoInput).toHaveFocus())
+  })
+
+  it('returns focus to the photo input once the applied crop is processed', async () => {
+    const user = userEvent.setup()
+    renderWithQuery(
+      <DishForm
+        submitLabel="Add dish"
+        isSubmitting={false}
+        onCancel={() => {}}
+        onSubmit={() => {}}
+      />,
+    )
+    const photoInput = screen.getByLabelText('Photo')
+
+    // The input has focus when a photo is chosen in a browser.
+    photoInput.focus()
+    fireEvent.change(photoInput, {
+      target: { files: [new File(['x'], 'ramen.png', { type: 'image/png' })] },
+    })
+    await applyCrop(user)
+    await screen.findByAltText('Dish preview')
+
+    await waitFor(() => expect(photoInput).toHaveFocus())
   })
 })

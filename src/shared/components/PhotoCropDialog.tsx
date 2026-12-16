@@ -16,6 +16,25 @@ type PhotoCropDialogProps = {
   onCancel: () => void
 }
 
+// Gives focus back to the element that opened the dialog. The photo input is disabled while
+// the cropped photo is being encoded, so wait until it can take focus again.
+function restoreFocus(opener: Element | null) {
+  if (!(opener instanceof HTMLElement) || !opener.isConnected) return
+  if (!opener.matches(':disabled')) {
+    opener.focus()
+    return
+  }
+  const observer = new MutationObserver(() => {
+    if (!opener.isConnected) {
+      observer.disconnect()
+    } else if (!opener.matches(':disabled')) {
+      observer.disconnect()
+      opener.focus()
+    }
+  })
+  observer.observe(opener, { attributes: true, attributeFilter: ['disabled'] })
+}
+
 function clampZoom(zoom: number) {
   return Math.min(Math.max(zoom, MIN_ZOOM), MAX_ZOOM)
 }
@@ -32,6 +51,7 @@ export function PhotoCropDialog({
   const [zoom, setZoom] = useState(MIN_ZOOM)
   const [area, setArea] = useState<CropArea | null>(null)
   const dialogRef = useRef<HTMLDivElement>(null)
+  const openerRef = useRef<Element | null>(null)
   const baseId = useId()
   const titleId = `${baseId}-title`
   const hintId = `${baseId}-hint`
@@ -46,7 +66,10 @@ export function PhotoCropDialog({
   }, [file])
 
   useEffect(() => {
+    const opener = openerRef.current ?? document.activeElement
+    openerRef.current = opener
     dialogRef.current?.focus()
+    return () => restoreFocus(opener)
   }, [])
 
   const onKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
@@ -59,16 +82,20 @@ export function PhotoCropDialog({
       setZoom((current) => clampZoom(current - ZOOM_STEP))
     } else if (event.key === 'Tab') {
       // Keep keyboard focus inside the dialog.
-      const focusable = dialogRef.current?.querySelectorAll<HTMLElement>(
-        'button, input, [tabindex="0"]',
+      const focusable = Array.from(
+        dialogRef.current?.querySelectorAll<HTMLElement>(
+          'button:not([disabled]), input:not([disabled]), [tabindex="0"]',
+        ) ?? [],
       )
-      if (!focusable?.length) return
+      if (!focusable.length) return
       const first = focusable[0]
       const last = focusable[focusable.length - 1]
-      if (event.shiftKey && document.activeElement === first) {
+      const active = document.activeElement
+      const isInside = focusable.some((element) => element === active)
+      if (event.shiftKey && (!isInside || active === first)) {
         event.preventDefault()
         last.focus()
-      } else if (!event.shiftKey && document.activeElement === last) {
+      } else if (!event.shiftKey && (!isInside || active === last)) {
         event.preventDefault()
         first.focus()
       }
@@ -108,6 +135,9 @@ export function PhotoCropDialog({
               maxZoom={MAX_ZOOM}
               aspect={frame.aspect}
               keyboardStep={10}
+              cropperProps={{
+                'aria-label': 'Photo position, use arrow keys to move',
+              }}
               onCropChange={setCrop}
               onZoomChange={setZoom}
               onCropComplete={(_percent, pixels) => setArea(pixels)}
