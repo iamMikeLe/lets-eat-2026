@@ -29,7 +29,7 @@ export function ListCard({
   return (
     <li
       className={cn(
-        'group relative overflow-hidden border border-border bg-card text-card-foreground has-[a[data-card-link]:focus-visible]:ring-2 has-[a[data-card-link]:focus-visible]:ring-ring',
+        'group relative min-w-0 overflow-hidden [overflow-wrap:anywhere] border border-border bg-card text-card-foreground has-[a[data-card-link]:focus-visible]:ring-2 has-[a[data-card-link]:focus-visible]:ring-ring',
         className,
       )}
     >

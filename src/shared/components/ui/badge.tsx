@@ -3,7 +3,7 @@ import { type ButtonHTMLAttributes, type ReactNode } from 'react'
 import { cn } from '@/shared/lib/utils'
 
 const baseClasses =
-  'inline-flex items-center rounded-full border border-input px-3 text-xs font-semibold'
+  'inline-flex min-h-7 max-w-full items-center rounded-full border border-input px-3 py-1 text-xs font-semibold [overflow-wrap:anywhere]'
 
 type BadgeProps = {
   children: ReactNode
@@ -19,7 +19,7 @@ type BadgeProps = {
 
 export function Badge({ children, className, selected, onClick }: BadgeProps) {
   if (selected === undefined) {
-    return <span className={cn(baseClasses, 'h-7', className)}>{children}</span>
+    return <span className={cn(baseClasses, className)}>{children}</span>
   }
 
   return (

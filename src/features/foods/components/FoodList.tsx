@@ -31,7 +31,7 @@ export function FoodList({ foods }: FoodListProps) {
           <Link
             key={food.id}
             to={`/places/${food.placeId}`}
-            className="group relative flex flex-col overflow-hidden rounded-xl border border-border/60 bg-card text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-1 hover:ring-primary/30"
+            className="group relative flex min-w-0 flex-col overflow-hidden [overflow-wrap:anywhere] rounded-xl border border-border/60 bg-card text-card-foreground shadow-sm transition-all hover:-translate-y-0.5 hover:shadow-md hover:ring-1 hover:ring-primary/30"
           >
             <div className="relative aspect-[4/3] w-full overflow-hidden bg-muted">
               {food.imageUrl ? (
