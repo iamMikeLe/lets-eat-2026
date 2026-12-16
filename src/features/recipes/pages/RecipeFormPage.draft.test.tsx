@@ -8,13 +8,12 @@ import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { RecipeFormPage } from '@/features/recipes/pages/RecipeFormPage'
 import { clearAuthToken } from '@/shared/auth/token'
 import { buildValidTestToken } from '@/test/jwt'
+import { applyCrop } from '@/test/applyCrop'
 import { renderWithProviders } from '@/test/render'
 import { server } from '@/test/server'
 
-// jsdom cannot decode images, so compression is replaced by a pass-through.
-vi.mock('@/shared/lib/compressImage', () => ({
-  compressImage: (file: File) => Promise.resolve(file),
-}))
+// jsdom has no canvas, so cropping is replaced by a pass-through.
+vi.mock('@/shared/lib/compressImage', () => import('@/test/cropImageMock'))
 
 const TOKEN_KEY = 'lets-eat-auth-token'
 const MEALS_URL = 'https://api.mike-le.info/api/meals'
@@ -147,6 +146,7 @@ describe('RecipeFormPage draft', () => {
       imageInput,
       new File(['pixels'], 'rice.png', { type: 'image/png' }),
     )
+    await applyCrop(user)
     await waitFor(() => expect(window.sessionStorage.length).toBe(1))
 
     act(() => clearAuthToken())
@@ -197,6 +197,8 @@ describe('RecipeFormPage draft', () => {
       imageInput,
       new File(['pixels'], 'new.png', { type: 'image/png' }),
     )
+    await applyCrop(user)
+    await screen.findByAltText('Meal preview')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
     expect(
@@ -228,6 +230,7 @@ describe('RecipeFormPage draft', () => {
         screen.getByLabelText('Photo'),
         new File(['pixels'], 'rice.png', { type: 'image/png' }),
       )
+      await applyCrop(user)
       await user.click(
         await screen.findByRole('button', { name: 'Remove image' }),
       )

@@ -7,13 +7,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { PlaceFormPage } from './PlaceFormPage'
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { buildValidTestToken } from '@/test/jwt'
+import { applyCrop } from '@/test/applyCrop'
 import { renderWithProviders } from '@/test/render'
 import { server } from '@/test/server'
 
-// jsdom has no canvas, so compression is replaced by a pass-through.
-vi.mock('@/shared/lib/compressImage', () => ({
-  compressImage: (file: File) => Promise.resolve(file),
-}))
+// jsdom has no canvas, so cropping is replaced by a pass-through.
+vi.mock('@/shared/lib/compressImage', () => import('@/test/cropImageMock'))
 
 const API = 'https://api.mike-le.info/api'
 
@@ -93,6 +92,8 @@ describe('PlaceFormPage', () => {
       screen.getByLabelText('Cover photo'),
       new File(['pixels'], 'cover.png', { type: 'image/png' }),
     )
+    await applyCrop(user)
+    await screen.findByAltText('Place preview')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
     expect(

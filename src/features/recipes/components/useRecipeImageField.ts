@@ -6,12 +6,17 @@ import {
   useUploadMealImage,
 } from '@/features/recipes/hooks'
 import { SessionExpiredError } from '@/shared/auth/sessionExpired'
-import { compressImage } from '@/shared/lib/compressImage'
+import {
+  cropImage,
+  FOOD_PHOTO_FRAME,
+  type CropArea,
+} from '@/shared/lib/compressImage'
 
-// State and actions of the recipe image field: pick, compress, preview, remove, upload.
+// State and actions of the recipe image field: pick, crop, preview, remove, upload.
 export function useRecipeImageField(savedImageUrl: string | undefined) {
   const uploadImage = useUploadMealImage()
   const deleteImage = useDeleteMealImage()
+  const [cropSourceFile, setCropSourceFile] = useState<File | null>(null)
   const [selectedImageFile, setSelectedImageFile] = useState<File | null>(null)
   const [localImagePreviewUrl, setLocalImagePreviewUrl] = useState<string>('')
   const [isImageMarkedForRemoval, setIsImageMarkedForRemoval] = useState(false)
@@ -35,24 +40,33 @@ export function useRecipeImageField(savedImageUrl: string | undefined) {
     const file = event.target.files?.[0] ?? null
 
     if (!file) return
+    // Clear the input so choosing the same file again opens the editor again.
+    event.target.value = ''
 
     if (!file.type.startsWith('image/')) {
       setImageUploadError('Please choose an image file (jpg, png, webp, etc).')
       return
     }
 
-    if (localImagePreviewUrl.startsWith('blob:')) {
-      URL.revokeObjectURL(localImagePreviewUrl)
-    }
-
     setImageUploadError(null)
+    setCropSourceFile(file)
+  }
+
+  const onCropCancel = () => setCropSourceFile(null)
+
+  const onCropApply = async (area: CropArea) => {
+    if (!cropSourceFile) return
+    setCropSourceFile(null)
     setIsCompressingImage(true)
 
     try {
-      const compressed = await compressImage(file)
-      setSelectedImageFile(compressed)
+      const cropped = await cropImage(cropSourceFile, area, FOOD_PHOTO_FRAME)
+      if (localImagePreviewUrl.startsWith('blob:')) {
+        URL.revokeObjectURL(localImagePreviewUrl)
+      }
+      setSelectedImageFile(cropped)
       setIsImageMarkedForRemoval(false)
-      setLocalImagePreviewUrl(URL.createObjectURL(compressed))
+      setLocalImagePreviewUrl(URL.createObjectURL(cropped))
     } catch {
       setImageUploadError('Failed to process image. Please try another file.')
     } finally {
@@ -118,6 +132,7 @@ export function useRecipeImageField(savedImageUrl: string | undefined) {
 
   return {
     imagePreviewUrl,
+    cropSourceFile,
     hasSelectedImage: selectedImageFile !== null,
     isImageMarkedForRemoval,
     imageUploadError,
@@ -125,6 +140,8 @@ export function useRecipeImageField(savedImageUrl: string | undefined) {
     isUploadingImage,
     uploadProgressPercent,
     onImageFileChange,
+    onCropApply,
+    onCropCancel,
     onRemoveImage,
     resolveImageUrl,
     deleteReplacedImage,

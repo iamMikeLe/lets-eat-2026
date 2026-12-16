@@ -7,13 +7,12 @@ import { describe, expect, it, vi } from 'vitest'
 import { RequireAuth } from '@/features/auth/components/RequireAuth'
 import { RecipeFormPage } from '@/features/recipes/pages/RecipeFormPage'
 import { buildValidTestToken } from '@/test/jwt'
+import { applyCrop } from '@/test/applyCrop'
 import { renderWithProviders } from '@/test/render'
 import { server } from '@/test/server'
 
-// jsdom cannot decode images, so compression is replaced by a pass-through.
-vi.mock('@/shared/lib/compressImage', () => ({
-  compressImage: (file: File) => Promise.resolve(file),
-}))
+// jsdom has no canvas, so cropping is replaced by a pass-through.
+vi.mock('@/shared/lib/compressImage', () => import('@/test/cropImageMock'))
 
 const MEALS_URL = 'https://api.mike-le.info/api/meals'
 
@@ -97,6 +96,8 @@ describe('RecipeFormPage', () => {
       imageInput,
       new File(['pixels'], 'soup.png', { type: 'image/png' }),
     )
+    await applyCrop(user)
+    await screen.findByAltText('Meal preview')
     await user.click(screen.getByRole('button', { name: 'Save changes' }))
 
     expect(

@@ -1,6 +1,8 @@
 import type { useRecipeImageField } from '@/features/recipes/components/useRecipeImageField'
+import { LazyPhotoCropDialog } from '@/shared/components/LazyPhotoCropDialog'
 import { Button } from '@/shared/components/ui/button'
 import { Input } from '@/shared/components/ui/input'
+import { FOOD_PHOTO_FRAME } from '@/shared/lib/compressImage'
 
 type RecipeImageFieldProps = {
   image: ReturnType<typeof useRecipeImageField>
@@ -86,6 +88,14 @@ export function RecipeImageField({
             className="h-full w-full object-cover"
           />
         </div>
+      ) : null}
+      {image.cropSourceFile ? (
+        <LazyPhotoCropDialog
+          file={image.cropSourceFile}
+          frame={FOOD_PHOTO_FRAME}
+          onApply={image.onCropApply}
+          onCancel={image.onCropCancel}
+        />
       ) : null}
     </div>
   )

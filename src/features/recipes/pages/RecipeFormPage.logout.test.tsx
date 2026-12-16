@@ -9,10 +9,8 @@ import { AppHeader } from '@/shared/components/AppHeader'
 import { buildValidTestToken } from '@/test/jwt'
 import { renderWithProviders } from '@/test/render'
 
-// jsdom cannot decode images, so compression is replaced by a pass-through.
-vi.mock('@/shared/lib/compressImage', () => ({
-  compressImage: (file: File) => Promise.resolve(file),
-}))
+// jsdom has no canvas, so cropping is replaced by a pass-through.
+vi.mock('@/shared/lib/compressImage', () => import('@/test/cropImageMock'))
 
 const TOKEN_KEY = 'lets-eat-auth-token'
 const NOTICE = 'Your draft was restored, please submit again.'

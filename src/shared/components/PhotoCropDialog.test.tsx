@@ -5,7 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { FOOD_PHOTO_FRAME } from '@/shared/lib/compressImage'
 
 import { PhotoCropDialog } from './PhotoCropDialog'
-import { STUB_CROP_AREA } from '@/test/cropperStub'
+import { STUB_CROP_AREA } from '@/test/cropArea'
 
 function renderDialog() {
   const onApply = vi.fn()
