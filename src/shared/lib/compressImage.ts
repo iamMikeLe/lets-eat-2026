@@ -1,7 +1,7 @@
 // Crop a photo to the area the user framed, shrink it to the frame's size limit and
 // encode it as WebP (JPEG in browsers that cannot encode WebP).
 
-const DEFAULT_TARGET_BYTES = 1 * 1024 * 1024 // 1MB
+const DEFAULT_TARGET_BYTES = 100 * 1024 // about the size of today's photos (median 82 KB)
 
 export type CropArea = { x: number; y: number; width: number; height: number }
 
@@ -111,7 +111,7 @@ export async function cropImage(
   )
 
   // A browser that cannot encode WebP returns a PNG instead; then use JPEG.
-  let quality = 0.85
+  let quality = 0.8
   let blob = await encode(canvas, 'image/webp', quality)
   if (blob.type !== 'image/webp') {
     blob = await encode(canvas, 'image/jpeg', quality)
