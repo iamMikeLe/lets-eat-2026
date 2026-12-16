@@ -29,7 +29,7 @@ export function Badge({ children, className, selected, onClick }: BadgeProps) {
       onClick={onClick}
       className={cn(
         baseClasses,
-        'h-11 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
+        'min-h-11 text-sm transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring',
         selected
           ? 'border-transparent bg-primary text-primary-foreground'
           : 'bg-background text-foreground hover:bg-muted',
